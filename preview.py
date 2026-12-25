@@ -1,85 +1,94 @@
 """پیش‌نمایش زنده‌ی ربات هنگام ساخت هوش مصنوعی: درخت خوانای راست‌به‌چپ."""
 import re, json, time
-import registry
+import registry, validate
 from tg import esc
 
 LRM = "\u200e"
 TAGS = {"message": "MSG", "ask": "ASK", "condition": "IF", "set": "SET", "save": "SAVE", "load": "LOAD",
         "erase": "DEL", "delay": "WAIT", "api": "API", "sub": "SUB"}
-MAX_LINES = 30          # تلگرام هر پیام را به حدود ۱۰۰ قالب‌بندی محدود می‌کند
+PORTS = {"yes": "Y", "no": "N", "error": "ERR", "empty": "EMPTY"}
+MAX_LINES = 30          # تلگرام تعداد لینک و قالب در هر پیام را محدود می‌کند
+USERNAME = {}
 
 
-def clip(v, n=18):
-    v = " ".join(re.sub(r"<[^>]+>", "", str(v or "")).split())
-    return esc(v[:n] + ("…" if len(v) > n else ""))
+def linker(ctx, pid):
+    """لینک عمیق به تنظیمات هر بخش یا دکمه."""
+    if pid and "name" not in USERNAME:
+        r = ctx.bot.call("getMe")
+        if r.get("ok") and r["result"].get("username"):
+            USERNAME["name"] = r["result"]["username"]
+
+    def link(text, *target):
+        if not pid or "name" not in USERNAME:
+            return text
+        return f'<a href="https://t.me/{USERNAME["name"]}?start=e-{pid}-{"-".join(map(str, target))}">{text}</a>'
+    return link
 
 
-def hint(n):
-    c, t = n.get("cfg", {}), n["type"]
-    v = (c.get("text") if t == "message" else c.get("var") if t in ("ask", "set") else
-         c.get("coll") if t in ("save", "load", "erase") else c.get("rules") if t == "condition" else
-         c.get("seconds") if t == "delay" else "")
-    return f" \u2068{clip(v)}\u2069" if v else ""     # متن فارسی جهت خط را به‌هم نزند
+def render(nodes, old=None, status="", done=False, link=lambda text, *t: text):
+    old, seen, lines, count = old or {}, set(), [], {"b": 0}
+    tag = lambda i: f"{TAGS.get(nodes[i]['type'], nodes[i]['type'].upper())} #{i[1:]}"
 
-
-def render(name, nodes, old=None, head="", done=False):
-    old, seen, lines = old or {}, set(), []
-
-    def kids(n):
-        out = []
-        for row in n.get("buttons", []):
-            for b in row:
-                out.append((f"[{clip(b.get('label'), 14)}] ", b.get("go"), "↗ url" if b.get("url") else ""))
+    def kids(i):
+        n, out = nodes[i], []
+        for r, row in enumerate(n.get("buttons", [])):
+            for j, b in enumerate(row):
+                count["b"] += 1
+                label = link(f"[B{count['b']}]", i, r, j)
+                out.append((label + " ", b.get("go"), "URL" if b.get("url") else "..."))
         for port, t in n.get("next", {}).items():
             if t:
-                out.append(("" if port == "next" else f"<i>{esc(port)}</i> → ", t, ""))
+                out.append(("" if port == "next" else PORTS.get(port, port.upper()) + ": ", t, "..."))
         return out
 
-    def walk(i, prefix, edge, label, extra=""):
-        stem = f"<code>{prefix}{edge}</code> " if edge else ""
-        n = nodes.get(i)
-        if not n:
-            return lines.append(stem + label + (extra or "⏳ …"))
+    def walk(i, prefix, edge, label, pending="..."):
+        stem = f"<code>{prefix}{edge}</code> " + label
+        if i not in nodes:
+            return lines.append(stem + pending)
         if i in seen:
-            return lines.append(f"{stem}{label}↩ /{i}")
+            return lines.append(stem + "&gt; " + link(f"#{i[1:]}", i))
         seen.add(i)
-        mark = "" if not old else " 🟢" if i not in old else " 🟡" if old[i] != n else ""
-        lines.append(f"{stem}{label}/{i} <b>{TAGS.get(n['type'], n['type'].upper())}</b>{hint(n)}{mark}")
-        below = prefix + {"├─": "│  ", "└─": "   "}.get(edge, "")
-        children = kids(n)
-        for k, (lab, t, ex) in enumerate(children):
-            walk(t, below, "└─" if k == len(children) - 1 else "├─", lab, ex)
+        mark = "" if not old else "  *NEW" if i not in old else "  *EDIT" if old[i] != nodes[i] else ""
+        lines.append(stem + link(tag(i), i) + mark)
+        below = prefix + {"├─": "│  ", "└─": "   "}[edge]
+        children = kids(i)
+        for k, (lab, t, pend) in enumerate(children):
+            walk(t, below, "└─" if k == len(children) - 1 else "├─", lab, pend)
 
     for i in sorted(nodes, key=lambda x: int(x[1:])):
         n = nodes[i]
         if n["type"] in registry.TRIGGERS:
             c = n.get("cfg", {})
             seen.add(i)
-            title = "/" + clip(c.get("command")) if n["type"] == "command" else "“" + clip(c.get("match")) + "”"
-            lines.append(f"\n⚡️ <code>{title}</code>")
+            cmd = str(c.get("command", ""))
+            title = "/" + cmd if n["type"] == "command" and cmd.isascii() else "TEXT"
+            lines.append(f"\n<code>{esc(title)}</code>  " + link(f"#{i[1:]}", i))
             if n.get("next", {}).get("next"):
                 walk(n["next"]["next"], "", "└─", "")
 
     loose = [i for i in nodes if i not in seen]
-    data = sorted({str(n["cfg"].get("coll")) for n in nodes.values() if n.get("cfg", {}).get("coll")})
-    names = sorted({str(n["cfg"].get("var")) for n in nodes.values() if n.get("cfg", {}).get("var")})
     buttons = sum(len(r) for n in nodes.values() for r in n.get("buttons", []))
-    out = [f"🤖 <b>{clip(name, 32)}</b>  {head}", f"<code>{len(nodes)} nodes · {buttons} buttons</code>"]
-    out += lines[:MAX_LINES]
+    errors = sum(1 for x in validate.check(nodes) if x[0] == "error") if done else 0
+    status = status or (f"ERR {errors}" if errors else "OK")
+    out = [f"<b>BOT</b> · <code>{len(nodes)}N {buttons}BTN · {status}</code>"] + lines[:MAX_LINES]
     if len(lines) > MAX_LINES:
-        out.append(f"<i>+{len(lines) - MAX_LINES} more lines</i>")
-    info = []
-    if data:
-        info.append("🗃 DB: " + clip(", ".join(data), 80))
-    if names:
-        info.append("🔤 VARS: " + clip(", ".join(names), 80))
+        out.append(f"<code>+{len(lines) - MAX_LINES} MORE</code>")
+    foot = []
+    for key, head in (("coll", "DB"), ("var", "VAR")):
+        found = sorted({str(n["cfg"][key]) for n in nodes.values() if n.get("cfg", {}).get(key)})
+        if found:
+            foot.append(f"{head}: {esc(', '.join(found)[:80])}")
     if done and loose:
-        info.append(f"⚠️ unlinked: " + " ".join("/" + i for i in loose[:6]))
-    if done and old:
-        info.append(f"🟢 new  🟡 edited  🗑 removed: {len(set(old) - set(nodes))}")
-    if info:
-        out.append("\n<blockquote expandable>" + "\n".join(info) + "</blockquote>")
+        foot.append(f"UNLINKED: {len(loose)}")
+    if done and old and set(old) - set(nodes):
+        foot.append(f"REMOVED: {len(set(old) - set(nodes))}")
+    out += [""] * bool(foot) + foot
     return "\n".join(LRM + x for x in "\n".join(out).split("\n"))
+
+
+def compose(tree, answer):
+    """درخت بالا و پاسخ هوش مصنوعی زیر آن، در یک پیام."""
+    return tree + "\n────────────\n" + answer if tree else answer
 
 
 def partial(text):
@@ -96,8 +105,8 @@ def partial(text):
     return found
 
 
-def live(ctx, name, nodes):
-    """تابعی که با رسیدن هر تکه از پاسخ مدل، پیام را ویرایش می‌کند."""
+def live(ctx, nodes, status):
+    """تابعی که با رسیدن هر تکه از پاسخ مدل، درخت را ویرایش می‌کند."""
     last = {"at": 0, "count": 0}
 
     def on_part(text):
@@ -105,7 +114,7 @@ def live(ctx, name, nodes):
         if len(new) > last["count"] and time.time() - last["at"] >= 1.5:
             last.update(at=time.time(), count=len(new))
             try:
-                ctx.view(render(name, {**nodes, **new}, nodes, "⏳ <code>building</code>"))
+                ctx.view(compose(render({**nodes, **new}, nodes, "BUILDING..."), status))
             except Exception:
                 pass
     return on_part

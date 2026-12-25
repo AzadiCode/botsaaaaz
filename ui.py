@@ -19,7 +19,7 @@ class Ctx:
 
     def view(self, text, rows=None):
         """صفحه را روی همان پیام قبلی ویرایش می‌کند."""
-        data = dict(chat_id=self.chat, text=text[:4096], parse_mode="HTML",
+        data = dict(chat_id=self.chat, text=text if "<a " in text else text[:4096], parse_mode="HTML",
                     reply_markup={"inline_keyboard": rows or []}, link_preview_options={"is_disabled": True})
         if self.mid:
             r = self.bot.call("editMessageText", message_id=self.mid, **data)

@@ -102,10 +102,13 @@ def build(ctx, p, request, approved=False):
             "PROBLEMS": validate.check(nodes) if nodes else [],
             "LOGS": [str(x.get("msg"))[:200] for x in store.db.logs.find({"pid": p["_id"]})][-8:] if p else [],
             "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
+    def show(answer, rows=None, shown=nodes, pid=p["_id"] if p else None, **kw):
+        tree = preview.render(shown, link=preview.linker(ctx, pid), **kw) if shown else ""
+        return ctx.view(preview.compose(tree, answer), rows)
     messages = [{"role": "system", "content": RULES},
                 {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
     for _ in range(3):
-        out = ai_pool.ask(messages, preview.live(ctx, p["name"] if p else "ربات تازه", nodes))
+        out = ai_pool.ask(messages, preview.live(ctx, nodes, "⏳ در حال ساخت…"))
         new, errors = apply(nodes, out)
         changed = bool(out.get("upsert") or out.get("delete"))
         if not changed or not errors:
@@ -114,14 +117,14 @@ def build(ctx, p, request, approved=False):
                      {"role": "user", "content": "خطاها را اصلاح و JSON کامل را دوباره بده: " + json.dumps(errors, ensure_ascii=False)}]
     if out.get("plan") and not changed and not approved:
         ctx.state({"s": "ai", "pid": p["_id"] if p else "", "asked": request[-2500:], "plan": str(out["plan"])[:2500]})
-        return ctx.view("📋 <b>طرح پیشنهادی</b>\n\n" + esc(str(out["plan"])[:3000]) + "\n\nتغییری می‌خواهید؟ بنویسید.",
+        return show("📋 <b>طرح پیشنهادی</b>\n\n" + esc(str(out["plan"])[:1800]) + "\n\nتغییری می‌خواهید؟ بنویسید.",
                         [[B("✅ همین را بساز", "ag:ok"), B("✖️ لغو", "h")]])
     for g in (out.get("gaps") or [])[:3]:
         report_gap(ctx, g.get("key"), g.get("need") or request, g.get("missing"))
     if changed and errors:
         report_gap(ctx, "ai_build_failed", request, "; ".join(errors[:4]))
-        return ctx.view("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. درخواست را ساده‌تر یا مرحله‌ای بفرستید.")
-    answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:3000]
+        return show("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. درخواست را ساده‌تر یا مرحله‌ای بفرستید.")
+    answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:1400]
     if not changed and not p:
         ctx.state({"s": "ai", "pid": "", "asked": request[-1500:]})
         return ctx.view(esc(answer))
@@ -132,7 +135,7 @@ def build(ctx, p, request, approved=False):
              "about": "", "nodes": {}, "seq": 0, "updated": time.time()}
         store.db.projects.insert_one(dict(p))
     if changed:
-        ctx.view(preview.render((p or {}).get("name", "ربات"), new, nodes, "🔍 <code>review</code>"))
+        ctx.view(preview.compose(preview.render(new, nodes, "REVIEW..."), "🔍 در حال بازبینی…"))
         new, note = review(request, new)
         answer += "\n\n" + note
     change = {"chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
@@ -148,11 +151,7 @@ def build(ctx, p, request, approved=False):
     if changed and nodes:
         rows.append([B("↩️ برگرداندن تغییر", f"undo:{pid}")])
     rows = [[B("💡 " + x, f"ag:{i}")] for i, x in enumerate(ideas)] + rows
-    if changed:
-        ctx.view(preview.render(p["name"], new, nodes, "✅ <code>ready</code>", True))
-        ctx.say(esc(answer), rows)
-    else:
-        ctx.view(esc(answer), rows)
+    show(esc(answer), rows, new if changed else nodes, pid, old=nodes if changed else None, done=True)
 
 
 def submit(ctx, pid, text, approved=False):
@@ -165,7 +164,9 @@ def submit(ctx, pid, text, approved=False):
         plan = "\nطرح قبلی: " + st["plan"] if st.get("plan") else ""
         text = st["asked"] + plan + "\nپاسخ کاربر: " + text
     BUSY.add(ctx.uid)
-    ctx.say("⏳ در حال " + ("ساخت…" if approved else "بررسی درخواست…"))
+    p = project(ctx, pid) if pid else None
+    tree = preview.render(p["nodes"], link=preview.linker(ctx, pid)) if p and p["nodes"] else ""
+    ctx.say(preview.compose(tree, "⏳ در حال " + ("ساخت…" if approved else "بررسی درخواست…")))
 
     def work():
         try:

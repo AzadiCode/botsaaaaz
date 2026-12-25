@@ -24,6 +24,8 @@ def home(ctx):
     last = ctx.user.get("last")
     if last and project(ctx, last):
         rows.insert(2, [B("⏯ ادامه‌ی آخرین پروژه", f"p:{last}")])
+    if ctx.uid in config.ADMIN_IDS:
+        rows.append([B("🧠 مدل‌ها", "models:show"), B("🧩 کمبودهای موتور", "models:gaps")])
     rows.append([B("📖 راهنما", "help"), B("⚙️ تنظیمات", "acct")])
     ctx.view("🏠 <b>استودیوی ربات‌ساز</b>\nربات تلگرام خودتان را همین‌جا بسازید.", rows)
 
@@ -303,22 +305,28 @@ def on_callback(ctx, data):
 def on_message(ctx, msg):
     text = (msg.get("text") or "").strip()
     st = ctx.user.get("state") or {}
-    if re.fullmatch(r"/(n\d{1,4}|map)", text) and st.get("s") != "sim":
-        p = project(ctx, (store.db.users.find_one({"_id": ctx.uid}) or {}).get("last"))
-        if p and text == "/map":
-            return ctx.say(preview.render(p["name"], p["nodes"], done=True))
-        if p and text[1:] in p["nodes"]:
-            return editor.node_view(ctx, p, text[1:])
     if text.startswith("/"):
         parts = text.split()
+        if parts[0] == "/start" and len(parts) > 1 and parts[1].startswith("e-"):
+            ctx.bot.call("deleteMessage", chat_id=ctx.chat, message_id=msg["message_id"])
+            _, pid, nid, *btn = parts[1].split("-") + [""] * (len(parts[1].split("-")) < 3)
+            p = project(ctx, pid)
+            if not p or nid not in p["nodes"]:
+                return ctx.say("این بخش دیگر وجود ندارد.")
+            if len(btn) == 2 and all(x.isdigit() for x in btn):
+                r, j = int(btn[0]), int(btn[1])
+                rows = p["nodes"][nid].get("buttons", [])
+                if r < len(rows) and j < len(rows[r]):
+                    return editor.button_view(ctx, p, nid, r, j)
+            return editor.node_view(ctx, p, nid)
         if ctx.uid in config.ADMIN_IDS and parts[0] in ("/admin", "/block", "/unblock"):
             if len(parts) > 1 and parts[1].isdigit():
                 store.db.users.update_one({"_id": int(parts[1])}, {"$set": {"blocked": parts[0] == "/block"}})
             return ctx.say(f"کاربران: {store.db.users.count_documents({})}\nپروژه‌ها: {store.db.projects.count_documents({})}\n"
                            f"ربات‌های وصل: {store.db.bots.count_documents({})}\nصف: {store.db.queue.count_documents({'status': 'queued'})}"
                            "\n\n/block آیدی — /unblock آیدی")
-        if ctx.uid in config.ADMIN_IDS and parts[0] in ("/models", "/addmodel", "/delmodel"):
-            return ai_pool.command(ctx, parts)
+        if ctx.uid in config.ADMIN_IDS and parts[0] == "/models":
+            return ai_pool.panel(ctx)
         if ctx.uid in config.ADMIN_IDS and parts[0] == "/gaps":
             return ctx.say(ai_builder.gaps_text())
         if st.get("s") == "sim":

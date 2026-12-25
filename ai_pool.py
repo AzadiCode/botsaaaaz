@@ -106,9 +106,9 @@ def panel(ctx, note=""):
         rows.append([B(f"⭐️ اصلی {i + 1}", f"models:p:{i}"), B(("▶️ فعال " if m in off else "⏸ توقف ") + str(i + 1), f"models:x:{i}")])
     extra = [[B("➕ افزودن سرویس", "models:new"), B("🧪 تست همه", "models:t")]]
     for i, p in settings()["providers"].items():
-        extra.append([B(f"🗑 حذف سرویس {i} ({p['url'].split('/')[2]})", f"models:d:{i}")])
+        extra.append([B(f"➕ مدل به سرویس {i}", f"models:m:{i}"), B(f"🗑 حذف سرویس {i} ({p['url'].split('/')[2]})", f"models:d:{i}")])
     rows = rows[-20:] + extra
-    ctx.say(note + "\n".join(lines or ["مدلی تنظیم نشده."]) + "\n\n/addmodel 1@نام — /delmodel 1@نام", rows)
+    ctx.say(note + "\n".join(lines or ["مدلی تنظیم نشده."]) + "", rows)
 
 
 def test(ctx):
@@ -132,25 +132,20 @@ def test(ctx):
     panel(ctx, "تست تمام شد.\n")
 
 
-def command(ctx, parts):
-    s, name = settings(), " ".join(parts[1:]).strip()[:120]
-    if name and parts[0] == "/addmodel":
-        if not all(provider(name)[:2]):
-            return ctx.say("برای این شماره‌ی سرویس، آدرس و کلید در Environment تنظیم نشده.")
-        s["added"] = list(dict.fromkeys(s["added"] + [name]))
-        put(s)
-    elif name and parts[0] == "/delmodel":
-        s["added"] = [m for m in s["added"] if m != name]
-        put(s)
-    panel(ctx)
-
-
 def callback(ctx, args):
     if ctx.uid not in config.ADMIN_IDS:
         return
     if args[0] == "t":
         ctx.say("⏳ تست مدل‌ها…")
         return threading.Thread(target=test, args=(ctx,), daemon=True).start()
+    if args[0] == "show":
+        return panel(ctx)
+    if args[0] == "gaps":
+        import ai_builder
+        return ctx.say(ai_builder.gaps_text(), [[B("🏠 خانه", "h")]])
+    if args[0] == "m":
+        ctx.state({"s": "prov", "add": args[1]})
+        return ctx.say("نام مدل تازه را بفرستید (چند تا با کاما).")
     if args[0] == "new":
         return ctx.say("کدام سرویس؟", [[B(k, f"models:s:{k}") for k in PRESETS], [B("سرویس دیگر", "models:s:other")]])
     if args[0] == "s":
@@ -185,6 +180,14 @@ def wizard(ctx, st, msg):
     if ctx.uid not in config.ADMIN_IDS:
         return ctx.state(None)
     text = (msg.get("text") or "").strip()
+    if st.get("add"):
+        s, new = settings(), [m.strip() for m in re.split(r"[,،\n]+", text) if m.strip()]
+        p = s["providers"].get(st["add"])
+        if p and new:
+            p["models"] = list(dict.fromkeys(p["models"] + new))[:20]
+            put(s)
+        ctx.state(None)
+        return panel(ctx)
     if not st.get("url"):
         if not re.match(r"https://[^/\s]+", text):
             return ctx.say("آدرس باید با https:// شروع شود.")

@@ -1,11 +1,13 @@
 """ویرایشگر Workflow: نقشه‌ی متنی، صفحه‌ی بخش، فیلدها، دکمه‌ها و اتصال‌ها."""
 import copy, re
-import config, registry, engine
+import config, registry, engine, preview
 from tg import esc, to_html
 from ui import B, project, save, head, pager
 
 NEW_TYPES = ["message", "ask", "condition", "command", "text", "set", "save", "load", "erase", "api", "delay", "notify", "sub"]
 PRO_TYPES = {"set", "api", "sub", "erase"}
+STYLES = {"success": "🟢 سبز", "primary": "🔵 آبی", "danger": "🔴 قرمز"}
+DOTS = {"success": "🟢 ", "primary": "🔵 ", "danger": "🔴 "}
 
 
 def label(n):
@@ -16,54 +18,20 @@ def order(nodes):
     return sorted(nodes, key=lambda x: int(x[1:]))
 
 
-def tree_lines(nodes):
-    lines, seen = [], set()
-
-    def walk(nid, prefix, tag, last, root):
-        n = nodes.get(nid)
-        if not n:
-            return
-        branch = "" if root else ("└── " if last else "├── ")
-        line = f"{prefix}{branch}{tag}{label(n)}"
-        if nid in seen:
-            lines.append(line + " ↩︎")
-            return
-        lines.append(line)
-        seen.add(nid)
-        kids = registry.edges(n)
-        child = prefix if root else prefix + ("    " if last else "│   ")
-        for i, (lab, t) in enumerate(kids):
-            show = "" if lab.startswith("بعدی") else f"[{lab[:16]}] "
-            walk(t, child, show, i == len(kids) - 1, False)
-
-    for nid in order(nodes):
-        if nodes[nid]["type"] in registry.TRIGGERS:
-            walk(nid, "", "", True, True)
-    loose = [x for x in order(nodes) if x not in seen]
-    if loose:
-        lines.append("— وصل‌نشده‌ها —")
-        for nid in loose:
-            if nid not in seen:
-                walk(nid, "", "", True, True)
-    return lines
-
-
 def tree(ctx, p, page=0):
-    lines = tree_lines(p["nodes"])
-    size = 30
-    chunk = lines[page * size:(page + 1) * size]
-    rows, row = [], []
-    for nid in order(p["nodes"]):
-        if any(f" {nid[1:]}. " in x for x in chunk):
-            row.append(B(f"{registry.title(p['nodes'][nid]).split()[0]} {nid[1:]}", f"n:{p['_id']}:{nid}"))
-            if len(row) == 4:
-                rows.append(row)
-                row = []
-    if row:
-        rows.append(row)
-    pager(rows, f"tree:{p['_id']}", page, len(lines), size)
-    rows += [[B("➕ بخش تازه", f"add:{p['_id']}:-:-")], [B("⬅️ پروژه", f"p:{p['_id']}")]]
-    ctx.view(head(p, "نقشه‌ی ربات") + "<pre>" + esc("\n".join(chunk)[:3000] or "خالی") + "</pre>\nشماره‌ی بخش را برای تنظیم بزنید.", rows)
+    """نمای درختی لاتین، مثل پیش‌نمایش هوش مصنوعی؛ هر برچسب لینک به تنظیمات همان بخش است."""
+    pid = p["_id"]
+    text = preview.render(p["nodes"], link=preview.linker(ctx, pid), done=True) if p["nodes"] else ""
+    ids = order(p["nodes"])
+    size = 8
+    rows = []
+    chunk = ids[page * size:(page + 1) * size]
+    for k in range(0, len(chunk), 2):
+        rows.append([B(preview.tag(p["nodes"][x], x), f"n:{pid}:{x}") for x in chunk[k:k + 2]])
+    pager(rows, f"tree:{pid}", page, len(ids), size)
+    rows.append([B("➕ بخش تازه", f"add:{pid}:-:-")])
+    rows.append([B("⬅️ پروژه", f"p:{pid}")])
+    ctx.view(head(p, "ساختار ربات") + (text or "خالی") + "\n\nهر بخش را از برچسب یا دکمه‌های بالا انتخاب کنید.", rows)
 
 
 def node_list(ctx, p, kind, page=0):
@@ -295,7 +263,7 @@ def buttons(ctx, p, nid):
     if not n or n["type"] != "message":
         return tree(ctx, p)
     pid = p["_id"]
-    rows = [[B(b["label"] + ("" if b.get("go") or b.get("url") else " ⚠️"), f"bb:{pid}:{nid}:{i}:{j}")
+    rows = [[B(DOTS.get(b.get("style"), "") + b["label"] + ("" if b.get("go") or b.get("url") else " ⚠️"), f"bb:{pid}:{nid}:{i}:{j}")
              for j, b in enumerate(r)] for i, r in enumerate(n["buttons"])]
     rows += [[B("➕ دکمه‌ی تازه", f"ba:{pid}:{nid}")], [B("⬅️ برگشت", f"n:{pid}:{nid}")]]
     ctx.view(head(p, f"دکمه‌های پیام {nid[1:]}") + "چینش دقیقاً مثل پایین است. برای تنظیم، دکمه را بزنید.", rows)
@@ -320,11 +288,35 @@ def button_view(ctx, p, nid, i, j):
     else:
         action = "⚠️ تنظیم نشده"
     rows = [[B("✏️ نام", f"bn:{pid}:{key}"), B("🎯 عملکرد", f"bg:{pid}:{key}")],
-            [B("↕️ هم‌ردیف/ردیف جدا", f"br:{pid}:{key}"), B("🗑 حذف", f"bd:{pid}:{key}")]]
+            [B("🎨 رنگ", f"bc:{pid}:{key}"), B("↕️ هم‌ردیف/ردیف جدا", f"br:{pid}:{key}")],
+            [B("🗑 حذف", f"bd:{pid}:{key}")]]
     if b.get("go") in p["nodes"]:
         rows.append([B("رفتن به مقصد ↘️", f"n:{pid}:{b['go']}")])
     rows.append([B("⬅️ دکمه‌ها", f"bt:{pid}:{nid}")])
-    ctx.view(head(p, "دکمه") + f"<b>{esc(b['label'])}</b>\nبا انتخاب: {action}", rows)
+    color = STYLES.get(b.get("style"), "بدون رنگ (پیش‌فرض)")
+    ctx.view(head(p, "دکمه") + f"<b>{esc(b['label'])}</b>\nرنگ: {color}\nبا انتخاب: {action}", rows)
+
+
+def color_menu(ctx, p, nid, i, j):
+    b = button_at(p, nid, i, j)
+    if not b:
+        return buttons(ctx, p, nid)
+    pid, key = p["_id"], f"{nid}:{i}:{j}"
+    rows = [[B(lab, f"bcol:{pid}:{key}:{val}")] for val, lab in [("", "⚪️ بدون رنگ (پیش‌فرض)")] + list(STYLES.items())]
+    rows.append([B("⬅️ برگشت", f"bb:{pid}:{key}")])
+    ctx.view(head(p, "رنگ دکمه") + f"<b>{esc(b['label'])}</b>\nرنگ فعلی: {STYLES.get(b.get('style'), 'بدون رنگ')}\n"
+             "رنگ فقط در تلگرام نسخه‌های بعد از فوریه ۲۰۲۶ دیده می‌شود.", rows)
+
+
+def set_color(ctx, p, nid, i, j, value):
+    b = button_at(p, nid, i, j)
+    if b:
+        if value in STYLES:
+            b["style"] = value
+        else:
+            b.pop("style", None)
+        save(p)
+    button_view(ctx, p, nid, i, j)
 
 
 def action_menu(ctx, p, nid, i, j):

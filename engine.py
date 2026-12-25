@@ -11,6 +11,7 @@ from tg import esc
 VAR = re.compile(r"\{((?:g\.)?[^\W\d]\w{0,30})\}")
 RULE = re.compile(r"^\s*((?:g\.)?[^\W\d]\w{0,30})\s*(>=|<=|!=|=|>|<|contains|empty|filled)\s*(.*?)\s*$")
 DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+STYLES = ("success", "primary", "danger")
 
 
 class FlowError(Exception):
@@ -78,20 +79,23 @@ def keyboard(node, state, gvars):
     rows = node.get("buttons") or []
     if not rows:
         return None
+    def look(b):
+        # رنگ دکمه (Bot API 9.4): success=سبز، primary=آبی، danger=قرمز
+        return {"style": b["style"]} if b.get("style") in STYLES else {}
     if node.get("cfg", {}).get("kb") == "reply":
         for row in rows:
             for b in row:
                 if b.get("go"):
                     state["replies"][b["label"]] = b["go"]
-        return {"keyboard": [[{"text": b["label"]} for b in r] for r in rows], "resize_keyboard": True}
+        return {"keyboard": [[{"text": b["label"], **look(b)} for b in r] for r in rows], "resize_keyboard": True}
     out = []
     for i, row in enumerate(rows):
         line = []
         for j, b in enumerate(row):
             if b.get("url"):
-                line.append({"text": b["label"], "url": render(b["url"], state, gvars, escape=False)})
+                line.append({"text": b["label"], "url": render(b["url"], state, gvars, escape=False), **look(b)})
             else:
-                line.append({"text": b["label"], "callback_data": f"b:{node['id']}:{i}:{j}"})
+                line.append({"text": b["label"], "callback_data": f"b:{node['id']}:{i}:{j}", **look(b)})
         out.append(line)
     return {"inline_keyboard": out}
 

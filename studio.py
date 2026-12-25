@@ -221,6 +221,10 @@ def on_callback(ctx, data):
         return ctx.prompt({"s": "newbtn", "pid": pid, "nid": r[0]}, "نام دکمه را بفرستید:", f"bt:{pid}:{r[0]}")
     if cmd == "bb":
         return editor.button_view(ctx, p, *r)
+    if cmd == "bc":
+        return editor.color_menu(ctx, p, *r)
+    if cmd == "bcol":
+        return editor.set_color(ctx, p, *r)
     if cmd == "bg":
         return editor.action_menu(ctx, p, *r)
     if cmd == "bm":

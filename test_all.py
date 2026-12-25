@@ -72,6 +72,17 @@ pid = p["_id"]
 # ساخت دکمه و گره تازه
 S(tap(A, f"ba:{pid}:n2"))
 S(msg(A, "ثبت نام"))
+# دکمه‌ی لینک با رنگ سبز (style)
+S(tap(A, f"ba:{pid}:n2"))
+S(msg(A, "Get 3 days FREE"))
+S(tap(A, f"bu:{pid}:n2:1:0"))
+S(msg(A, "https://example.com"))
+S(tap(A, f"bc:{pid}:n2:1:0"))
+S(tap(A, f"bcol:{pid}:n2:1:0:success"))
+link_btn = store.db.projects.find_one({"_id": pid})["nodes"]["n2"]["buttons"][1][0]
+assert link_btn == {"label": "Get 3 days FREE", "url": "https://example.com", "style": "success"}, link_btn
+kb = engine.keyboard({"id": "n2", "type": "message", "cfg": {}, "buttons": [[link_btn]]}, engine.fresh_state(), {})
+assert kb == {"inline_keyboard": [[{"text": "Get 3 days FREE", "url": "https://example.com", "style": "success"}]]}, kb
 S(tap(A, f"bm:{pid}:n2:0:0:ask"))
 S(tap(A, f"f:{pid}:n3:text"))
 S(msg(A, "سنت چند است؟"))

@@ -11,6 +11,11 @@ MAX_LINES = 30          # تلگرام تعداد لینک و قالب در هر
 USERNAME = {}
 
 
+def tag(node, nid):
+    """برچسب لاتین کوتاه یک بخش، مثل MSG 2 یا IF 4."""
+    return f"{TAGS.get(node['type'], node['type'].upper())} {nid[1:]}"
+
+
 def linker(ctx, pid):
     """لینک عمیق به تنظیمات هر بخش یا دکمه."""
     if pid and "name" not in USERNAME:
@@ -27,7 +32,7 @@ def linker(ctx, pid):
 
 def render(nodes, old=None, status="", done=False, link=lambda text, *t: text):
     old, seen, lines, count = old or {}, set(), [], {"b": 0}
-    tag = lambda i: f"{TAGS.get(nodes[i]['type'], nodes[i]['type'].upper())} #{i[1:]}"
+    tag_ = lambda i: tag(nodes[i], i)
 
     def kids(i):
         n, out = nodes[i], []
@@ -49,7 +54,7 @@ def render(nodes, old=None, status="", done=False, link=lambda text, *t: text):
             return lines.append(stem + "&gt; " + link(f"#{i[1:]}", i))
         seen.add(i)
         mark = "" if not old else "  *NEW" if i not in old else "  *EDIT" if old[i] != nodes[i] else ""
-        lines.append(stem + link(tag(i), i) + mark)
+        lines.append(stem + link(tag_(i), i) + mark)
         below = prefix + {"├─": "│  ", "└─": "   "}[edge]
         children = kids(i)
         for k, (lab, t, pend) in enumerate(children):

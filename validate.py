@@ -41,6 +41,8 @@ def check(nodes):
                 for b in r:
                     if not b.get("go") and not b.get("url"):
                         err(nid, f"دکمه‌ی «{b['label']}» عملکرد ندارد")
+                    if b.get("style") and b["style"] not in engine.STYLES:
+                        err(nid, f"رنگ دکمه‌ی «{b['label']}» نامعتبر است")
         elif n["type"] == "condition":
             for line in str(c.get("rules", "")).splitlines():
                 m = engine.RULE.match(line)

@@ -1,6 +1,6 @@
 """مغز هوشمند: درخواست فارسی ← تغییر در نمودار موتور. فقط از قابلیت‌های registry استفاده می‌کند."""
 import json, re, copy, time, threading, logging
-import config, registry, validate, ai_pool, db as store
+import config, registry, validate, ai_pool, preview, db as store
 from tg import esc
 from ui import B, project
 
@@ -14,7 +14,14 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - متغیر در متن {name} ، سراسری {g.name} ، شناسه ادمین و مقدارهای نامعلوم را از خود کاربر بپرس.
 - اگر ابهام اساسی است فقط question را پر کن و چیزی نساز.
 - اگر موتور کاری را نمی‌تواند، وانمود نکن: در reply بگو و در gaps ثبت کن. برای نیاز مشابه، همان key موجود در KNOWN_GAPS را بده.
-- برای عیب‌یابی، PROBLEMS و LOGS را بررسی و علت را ساده بگو."""
+- برای عیب‌یابی، PROBLEMS و LOGS را بررسی و علت را ساده بگو.
+روش کار تو مثل یک ایجنت حرفه‌ای است:
+- ربات تازه یا تغییر بزرگ، وقتی APPROVED=false: چیزی نساز؛ فقط "plan" بده (متن ساده و شماره‌دار: هدف، منوها و مسیرها، داده‌ها، بخش مدیر، آنچه ممکن نیست).
+- تغییر کوچک و رفع خطا را مستقیم انجام بده. وقتی APPROVED=true کامل بساز.
+- کیفیت: متن‌های گرم و روشن فارسی با ایموجی کم، دکمه‌ی بازگشت، تأیید پیش از ثبت، پیام خالی/خطا، هیچ مسیر نیمه‌کاره.
+- reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است."""
+REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
+فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
 
 
 def catalog():
@@ -74,9 +81,24 @@ def gaps_text():
                        for g in top) or "نیاز ثبت‌شده‌ای نیست."
 
 
-def build(ctx, p, request):
+def review(request, nodes):
+    data = {"CATALOG": catalog(), "GRAPH": nodes, "REQUEST": request}
+    try:
+        out = ai_pool.ask([{"role": "system", "content": REVIEW},
+                           {"role": "user", "content": json.dumps(data, ensure_ascii=False)}])
+        if out.get("upsert") or out.get("delete"):
+            new, errors = apply(nodes, out)
+            if not errors:
+                return new, "🔍 بازبینی: " + str(out.get("note") or "چند ایراد اصلاح شد.")[:500]
+            return nodes, "⚠️ بازبینی ایرادی دید ولی اصلاحش سالم نبود؛ خودتان تست کنید."
+        return nodes, "🔍 بازبینی شد."
+    except Exception:
+        return nodes, "⚠️ بازبینی انجام نشد؛ خودتان تست کنید."
+
+
+def build(ctx, p, request, approved=False):
     nodes = p["nodes"] if p else {}
-    info = {"CATALOG": catalog(), "CURRENT": nodes, "HISTORY": (p or {}).get("chat", []),
+    info = {"CATALOG": catalog(), "CURRENT": nodes, "APPROVED": approved, "HISTORY": (p or {}).get("chat", []),
             "PROBLEMS": validate.check(nodes) if nodes else [],
             "LOGS": [str(x.get("msg"))[:200] for x in store.db.logs.find({"pid": p["_id"]})][-8:] if p else [],
             "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
@@ -90,48 +112,61 @@ def build(ctx, p, request):
             break
         messages += [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
                      {"role": "user", "content": "خطاها را اصلاح و JSON کامل را دوباره بده: " + json.dumps(errors, ensure_ascii=False)}]
+    if out.get("plan") and not changed and not approved:
+        ctx.state({"s": "ai", "pid": p["_id"] if p else "", "asked": request[-2500:], "plan": str(out["plan"])[:2500]})
+        return ctx.view("📋 <b>طرح پیشنهادی</b>\n\n" + esc(str(out["plan"])[:3000]) + "\n\nتغییری می‌خواهید؟ بنویسید.",
+                        [[B("✅ همین را بساز", "ag:ok"), B("✖️ لغو", "h")]])
     for g in (out.get("gaps") or [])[:3]:
         report_gap(ctx, g.get("key"), g.get("need") or request, g.get("missing"))
     if changed and errors:
         report_gap(ctx, "ai_build_failed", request, "; ".join(errors[:4]))
-        return ctx.say("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. درخواست را ساده‌تر یا مرحله‌ای بفرستید.")
+        return ctx.view("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. درخواست را ساده‌تر یا مرحله‌ای بفرستید.")
     answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:3000]
     if not changed and not p:
         ctx.state({"s": "ai", "pid": "", "asked": request[-1500:]})
-        return ctx.say(esc(answer))
+        return ctx.view(esc(answer))
     if not p:
         if store.db.projects.count_documents({"owner": ctx.uid}) >= config.MAX_PROJECTS:
-            return ctx.say("سقف پروژه‌ها پر است.")
+            return ctx.view("سقف پروژه‌ها پر است.")
         p = {"_id": store.new_id(), "owner": ctx.uid, "name": str(out.get("name") or "ربات من")[:40],
              "about": "", "nodes": {}, "seq": 0, "updated": time.time()}
         store.db.projects.insert_one(dict(p))
+    if changed:
+        ctx.view("🧪 ساخته شد؛ در حال بازبینی…")
+        new, note = review(request, new)
+        answer += "\n\n" + note
     change = {"chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
     if changed:
         change.update(prev=nodes, nodes=new, seq=max([p["seq"]] + [int(x[1:]) for x in new]))
     store.db.projects.update_one({"_id": p["_id"]}, {"$set": change})
     pid = p["_id"]
-    ctx.state({"s": "ai", "pid": pid})
+    ideas = [str(x)[:60] for x in (out.get("next") or [])[:3]]
+    ctx.state({"s": "ai", "pid": pid, "next": ideas})
+    store.db.users.update_one({"_id": ctx.uid}, {"$set": {"last": pid}})
     rows = [[B("🧪 تست", f"sim:{pid}"), B("🚀 انتشار", f"pub:{pid}")],
             [B("🔌 اتصال توکن", f"conn:{pid}"), B("📂 پروژه", f"p:{pid}")]]
     if changed and nodes:
         rows.append([B("↩️ برگرداندن تغییر", f"undo:{pid}")])
-    ctx.say(esc(answer), rows)
+    rows = [[B("💡 " + x, f"ag:{i}")] for i, x in enumerate(ideas)] + rows
+    ctx.view(esc(answer), rows)
+    preview.refresh(ctx)
 
 
-def submit(ctx, pid, text):
+def submit(ctx, pid, text, approved=False):
     if not ai_pool.order():
         return ctx.say("هوش مصنوعی هنوز تنظیم نشده است.")
     if not text or ctx.uid in BUSY:
         return ctx.say("درخواست قبلی در حال ساخت است…" if text else "درخواست را به‌صورت متن بنویسید.")
-    asked = (ctx.user.get("state") or {}).get("asked")
-    if asked:
-        text = asked + "\n" + text
+    st = ctx.user.get("state") or {}
+    if st.get("asked"):
+        plan = "\nطرح قبلی: " + st["plan"] if st.get("plan") else ""
+        text = st["asked"] + plan + "\nپاسخ کاربر: " + text
     BUSY.add(ctx.uid)
-    ctx.say("⏳ در حال بررسی و ساخت…")
+    ctx.say("⏳ در حال " + ("ساخت…" if approved else "بررسی درخواست…"))
 
     def work():
         try:
-            build(ctx, project(ctx, pid) if pid else None, text[:3000])
+            build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
         except Exception as e:
             log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
             ctx.say("خطا در ارتباط با هوش مصنوعی؛ دوباره بفرستید.")
@@ -140,7 +175,20 @@ def submit(ctx, pid, text):
     threading.Thread(target=work, daemon=True).start()
 
 
+def action(ctx, choice, st):
+    pid = st.get("pid") or ""
+    ctx.state(st or None)
+    if choice == "ok" and st.get("plan"):
+        return submit(ctx, pid, "طرح تأیید شد.", True)
+    ideas = st.get("next") or []
+    if choice.isdigit() and int(choice) < len(ideas):
+        return submit(ctx, pid, ideas[int(choice)])
+    ctx.say("این دکمه قدیمی است؛ درخواست را بنویسید.")
+
+
 def start(ctx, pid=""):
+    if pid:
+        store.db.users.update_one({"_id": ctx.uid}, {"$set": {"last": pid}})
     ctx.state({"s": "ai", "pid": pid})
     ctx.say("🤖 ساده بنویسید چه می‌خواهید، یا چه چیزی درست کار نمی‌کند.", [[B("✖️ خروج", f"p:{pid}" if pid else "h")]])
 

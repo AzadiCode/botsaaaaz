@@ -1,6 +1,7 @@
 """روتر استودیو: خانه، پروژه‌ها، انتشار، نسخه‌ها، داده‌ها و مدیریت."""
 import ai_builder
 import ai_pool
+import preview
 import json, time, datetime
 import config, editor, sim, publish, validate, templates, registry
 import db as store
@@ -139,6 +140,8 @@ def on_callback(ctx, data):
         return ai_builder.start(ctx, a[0])
     if cmd == "models":
         return ai_pool.callback(ctx, a)
+    if cmd == "ag":
+        return ai_builder.action(ctx, a[0], st)
     if cmd == "undo":
         return ai_builder.undo(ctx, a[0])
     if cmd == "h":
@@ -376,3 +379,4 @@ def handle(bot, update):
         on_callback(ctx, cq.get("data") or "")
     else:
         on_message(ctx, msg)
+    preview.refresh(ctx)

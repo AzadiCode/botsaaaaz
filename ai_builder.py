@@ -1,7 +1,6 @@
 """مغز هوشمند: درخواست فارسی ← تغییر در نمودار موتور. فقط از قابلیت‌های registry استفاده می‌کند."""
 import json, re, copy, time, threading, logging
-import requests
-import config, registry, validate, db as store
+import config, registry, validate, ai_pool, db as store
 from tg import esc
 from ui import B, project
 
@@ -22,18 +21,6 @@ def catalog():
     # از registry ساخته می‌شود؛ هر قابلیت تازه‌ی موتور خودکار به هوش مصنوعی می‌رسد
     return {t: {"what": s["what"], "cfg": {f[0]: f[2] + ("*" if f[4] else "") for f in s["fields"]},
                 "ports": list(s["ports"])} for t, s in registry.NODES.items()}
-
-
-def ask_model(messages):
-    url = config.env("AI_BASE_URL").rstrip("/").removesuffix("/chat/completions")
-    r = requests.post(url + "/chat/completions", timeout=120,
-                      headers={"Authorization": "Bearer " + config.env("AI_API_KEY")},
-                      json={"model": config.env("AI_MODEL"), "messages": messages,
-                            "temperature": 0.2, "max_tokens": int(config.env("AI_MAX_TOKENS", "8000"))})
-    r.raise_for_status()
-    text = r.json()["choices"][0]["message"]["content"]
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
-    return json.loads(text[text.index("{"):text.rindex("}") + 1])
 
 
 def apply(nodes, out):
@@ -96,7 +83,7 @@ def build(ctx, p, request):
     messages = [{"role": "system", "content": RULES},
                 {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
     for _ in range(3):
-        out = ask_model(messages)
+        out = ai_pool.ask(messages)
         new, errors = apply(nodes, out)
         changed = bool(out.get("upsert") or out.get("delete"))
         if not changed or not errors:
@@ -132,7 +119,7 @@ def build(ctx, p, request):
 
 
 def submit(ctx, pid, text):
-    if not config.env("AI_API_KEY"):
+    if not ai_pool.order():
         return ctx.say("هوش مصنوعی هنوز تنظیم نشده است.")
     if not text or ctx.uid in BUSY:
         return ctx.say("درخواست قبلی در حال ساخت است…" if text else "درخواست را به‌صورت متن بنویسید.")

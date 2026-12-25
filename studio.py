@@ -1,5 +1,6 @@
 """روتر استودیو: خانه، پروژه‌ها، انتشار، نسخه‌ها، داده‌ها و مدیریت."""
 import ai_builder
+import ai_pool
 import json, time, datetime
 import config, editor, sim, publish, validate, templates, registry
 import db as store
@@ -136,6 +137,8 @@ def on_callback(ctx, data):
         ctx.state(None)                              # هر جابه‌جایی، ورودی نیمه‌کاره را لغو می‌کند
     if cmd == "ai":
         return ai_builder.start(ctx, a[0])
+    if cmd == "models":
+        return ai_pool.callback(ctx, a)
     if cmd == "undo":
         return ai_builder.undo(ctx, a[0])
     if cmd == "h":
@@ -304,6 +307,8 @@ def on_message(ctx, msg):
             return ctx.say(f"کاربران: {store.db.users.count_documents({})}\nپروژه‌ها: {store.db.projects.count_documents({})}\n"
                            f"ربات‌های وصل: {store.db.bots.count_documents({})}\nصف: {store.db.queue.count_documents({'status': 'queued'})}"
                            "\n\n/block آیدی — /unblock آیدی")
+        if ctx.uid in config.ADMIN_IDS and parts[0] in ("/models", "/addmodel", "/delmodel"):
+            return ai_pool.command(ctx, parts)
         if ctx.uid in config.ADMIN_IDS and parts[0] == "/gaps":
             return ctx.say(ai_builder.gaps_text())
         if st.get("s") == "sim":
@@ -314,6 +319,8 @@ def on_message(ctx, msg):
         return home(ctx)
     if not st:
         return home(ctx)
+    if st["s"] == "prov":
+        return ai_pool.wizard(ctx, st, msg)
     if st["s"] == "ai":
         return ai_builder.submit(ctx, st["pid"], text)
     if st["s"] == "name":

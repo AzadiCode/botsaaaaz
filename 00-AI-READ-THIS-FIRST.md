@@ -65,3 +65,5 @@
 - R5: رفع بی‌پاسخی روی Render (preload): تردها در `app.py` با اولین درخواست ساخته می‌شوند؛ هنگام لود ترد نساز.
 - R4: دیتابیس موقت داخلی `memory_db.py` به‌جای mongomock؛ لاگ دریافت Update و خطای کامل.
 - R3: `MONGO_URI` اختیاری شد (مثل نمونه).
+
+- ai_builder.py: ساخت/تغییر/عیب‌یابی با هوش مصنوعی + /gaps برای ادمین. env: AI_BASE_URL, AI_API_KEY, AI_MODEL, ADMIN_IDS

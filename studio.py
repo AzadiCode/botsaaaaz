@@ -1,4 +1,5 @@
 """روتر استودیو: خانه، پروژه‌ها، انتشار، نسخه‌ها، داده‌ها و مدیریت."""
+import ai_builder
 import json, time, datetime
 import config, editor, sim, publish, validate, templates, registry
 import db as store
@@ -16,10 +17,10 @@ def when(t):
 
 
 def home(ctx):
-    rows = [[B("➕ ساخت ربات جدید", "new")], [B("🤖 ربات‌های من", "my:0"), B("📋 قالب‌ها", "new")]]
+    rows = [[B("🤖 ساخت با هوش مصنوعی", "ai:")], [B("➕ ساخت ربات جدید", "new")], [B("🤖 ربات‌های من", "my:0"), B("📋 قالب‌ها", "new")]]
     last = ctx.user.get("last")
     if last and project(ctx, last):
-        rows.insert(1, [B("⏯ ادامه‌ی آخرین پروژه", f"p:{last}")])
+        rows.insert(2, [B("⏯ ادامه‌ی آخرین پروژه", f"p:{last}")])
     rows.append([B("📖 راهنما", "help"), B("⚙️ تنظیمات", "acct")])
     ctx.view("🏠 <b>استودیوی ربات‌ساز</b>\nربات تلگرام خودتان را همین‌جا بسازید.", rows)
 
@@ -30,7 +31,8 @@ def overview(ctx, p):
     rec = store.db.bots.find_one({"pid": pid})
     status = "وصل نشده" if not rec else f"@{esc(rec['username'])} — " + (f"فعال (نسخه {rec['live']})" if rec["live"] else "منتشرنشده")
     errors = sum(1 for x in validate.check(p["nodes"]) if x[0] == "error")
-    rows = [[B("🌳 ساختار ربات", f"tree:{pid}:0")],
+    rows = [[B("🤖 تغییر و عیب‌یابی با هوش مصنوعی", f"ai:{pid}")],
+            [B("🌳 ساختار ربات", f"tree:{pid}:0")],
             [B("💬 پیام‌ها و دکمه‌ها", f"ls:{pid}:msg:0"), B("🔀 منطق", f"ls:{pid}:logic:0")],
             [B("🗃 داده‌ها", f"data:{pid}"), B("🔌 اتصال‌ها", f"conn:{pid}")],
             [B("🧪 تست", f"sim:{pid}"), B("✅ اعتبارسنجی", f"chk:{pid}")],
@@ -132,6 +134,10 @@ def on_callback(ctx, data):
         return
     if st:
         ctx.state(None)                              # هر جابه‌جایی، ورودی نیمه‌کاره را لغو می‌کند
+    if cmd == "ai":
+        return ai_builder.start(ctx, a[0])
+    if cmd == "undo":
+        return ai_builder.undo(ctx, a[0])
     if cmd == "h":
         return home(ctx)
     if cmd == "help":
@@ -298,6 +304,8 @@ def on_message(ctx, msg):
             return ctx.say(f"کاربران: {store.db.users.count_documents({})}\nپروژه‌ها: {store.db.projects.count_documents({})}\n"
                            f"ربات‌های وصل: {store.db.bots.count_documents({})}\nصف: {store.db.queue.count_documents({'status': 'queued'})}"
                            "\n\n/block آیدی — /unblock آیدی")
+        if ctx.uid in config.ADMIN_IDS and parts[0] == "/gaps":
+            return ctx.say(ai_builder.gaps_text())
         if st.get("s") == "sim":
             p = project(ctx, st["pid"])
             if p and parts[0] not in ("/menu", "/exit"):
@@ -306,6 +314,8 @@ def on_message(ctx, msg):
         return home(ctx)
     if not st:
         return home(ctx)
+    if st["s"] == "ai":
+        return ai_builder.submit(ctx, st["pid"], text)
     if st["s"] == "name":
         if not text:
             return ctx.say("نام را به‌صورت متن بفرستید.")

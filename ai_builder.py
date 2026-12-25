@@ -134,10 +134,6 @@ def build(ctx, p, request, approved=False):
         p = {"_id": store.new_id(), "owner": ctx.uid, "name": str(out.get("name") or "ربات من")[:40],
              "about": "", "nodes": {}, "seq": 0, "updated": time.time()}
         store.db.projects.insert_one(dict(p))
-    if changed:
-        ctx.view(preview.compose(preview.render(new, nodes, "REVIEW..."), "🔍 در حال بازبینی…"))
-        new, note = review(request, new)
-        answer += "\n\n" + note
     change = {"chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
     if changed:
         change.update(prev=nodes, nodes=new, seq=max([p["seq"]] + [int(x[1:]) for x in new]))
@@ -152,6 +148,23 @@ def build(ctx, p, request, approved=False):
         rows.append([B("↩️ برگرداندن تغییر", f"undo:{pid}")])
     rows = [[B("💡 " + x, f"ag:{i}")] for i, x in enumerate(ideas)] + rows
     show(esc(answer), rows, new if changed else nodes, pid, old=nodes if changed else None, done=True)
+    if changed:                                  # بازبینی بعد از تحویل نتیجه
+        return lambda: late_review(ctx, pid, request, new)
+
+
+def late_review(ctx, pid, request, built):
+    """بازبینی پس‌زمینه؛ فقط اگر کاربر در این فاصله پروژه را تغییر نداده باشد اعمال می‌شود."""
+    fixed, note = review(request, built)
+    p = project(ctx, pid)
+    if not p or p["nodes"] != built:
+        return
+    rows = [[B("🧪 تست", f"sim:{pid}"), B("📂 پروژه", f"p:{pid}")]]
+    if fixed != built:
+        store.db.projects.update_one({"_id": pid}, {"$set": {
+            "nodes": fixed, "seq": max([p["seq"]] + [int(x[1:]) for x in fixed]), "updated": time.time()}})
+        note += "\nاگر منتشر کرده‌اید، دوباره «انتشار» را بزنید."
+    ctx.bot.call("sendMessage", chat_id=ctx.chat, text=esc(note), parse_mode="HTML",
+                 reply_markup={"inline_keyboard": rows})
 
 
 def submit(ctx, pid, text, approved=False):
@@ -169,13 +182,19 @@ def submit(ctx, pid, text, approved=False):
     ctx.say(preview.compose(tree, "⏳ در حال " + ("ساخت…" if approved else "بررسی درخواست…")))
 
     def work():
+        after = None
         try:
-            build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
+            after = build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
         except Exception as e:
             log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
             ctx.say("خطا در ارتباط با هوش مصنوعی؛ دوباره بفرستید.")
         finally:
             BUSY.discard(ctx.uid)
+        if after:
+            try:
+                after()
+            except Exception as e:
+                log.warning("ai review: %s", type(e).__name__)
     threading.Thread(target=work, daemon=True).start()
 
 

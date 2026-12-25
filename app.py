@@ -1,5 +1,5 @@
 """ورودی برنامه: وب‌هوک‌ها فقط در صف می‌گذارند و فوری پاسخ می‌دهند.   اجرا: gunicorn app:app"""
-import hmac, logging
+import os, hmac, logging, threading
 from flask import Flask, request
 import config, runtime, studio
 import db as store
@@ -17,6 +17,22 @@ def create_app(database=None, start=True):
     store.init(database)
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 1_000_000
+    owner, started, guard = os.getpid(), set(), threading.Lock()
+
+    @app.before_request
+    def ensure_workers():
+        # Render برنامه را قبل از fork لود می‌کند و تردها به پروسه‌ی فرزند نمی‌روند،
+        # پس تردها با اولین درخواست در همان پروسه‌ای ساخته می‌شوند که جواب می‌دهد.
+        pid = os.getpid()
+        if not start or pid in started:
+            return
+        with guard:
+            if pid not in started:
+                if database is None and config.MONGO_URI and pid != owner:
+                    store.init()                      # اتصال Mongo باید بعد از fork تازه ساخته شود
+                runtime.start_workers(studio_handler)
+                started.add(pid)
+                logging.getLogger("studio").info("workers started (pid %s)", pid)
 
     def accept(source, secret):
         given = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
@@ -48,7 +64,6 @@ def create_app(database=None, start=True):
         if not r.get("ok"):
             raise RuntimeError("setWebhook استودیو ناموفق بود: " + str(r.get("description")))
         runtime.studio_bot.call("setMyCommands", commands=[{"command": "start", "description": "خانه"}])
-        runtime.start_workers(studio_handler)
         info = runtime.studio_bot.call("getMe").get("result", {})
         logging.getLogger("studio").info("studio ready: @%s  webhook: %s/studio", info.get("username"), config.BASE_URL)
     return app

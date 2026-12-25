@@ -48,18 +48,33 @@ def order():
     return ready or on
 
 
-def call(model, messages, timeout=90):
+def read_stream(r, on_part):
+    text, raw = "", []
+    for line in r.iter_lines():
+        line = line.decode("utf-8", "replace")
+        raw.append(line)
+        if line.startswith("data:") and "[DONE]" not in line:
+            for c in json.loads(line[5:]).get("choices") or []:
+                text += (c.get("delta") or {}).get("content") or ""
+            on_part(text)
+    # سرویسی که استریم ندارد، پاسخ کامل معمولی می‌دهد
+    return text or json.loads("\n".join(raw))["choices"][0]["message"]["content"]
+
+
+def call(model, messages, timeout=90, on_part=None):
     h = HEALTH.setdefault(model, {"ok": 0, "fail": 0, "sec": 0, "bad_until": 0, "error": ""})
     url, key, name = provider(model)
     url = url.rstrip("/").removesuffix("/chat/completions")
     started = time.time()
     try:
-        r = requests.post(url + "/chat/completions", timeout=timeout,
+        extra = {"stream": True} if on_part else {}
+        r = requests.post(url + "/chat/completions", timeout=timeout, stream=bool(on_part),
                           headers={"Authorization": "Bearer " + key},
                           json={"model": name, "messages": messages, "temperature": 0.2,
-                                "max_tokens": int(config.env("AI_MAX_TOKENS", "8000"))})
+                                "max_tokens": int(config.env("AI_MAX_TOKENS", "8000")), **extra})
         r.raise_for_status()
-        text = re.sub(r"<think>.*?</think>", "", r.json()["choices"][0]["message"]["content"], flags=re.S)
+        content = read_stream(r, on_part) if on_part else r.json()["choices"][0]["message"]["content"]
+        text = re.sub(r"<think>.*?</think>", "", content, flags=re.S)
         out = json.loads(text[text.index("{"):text.rindex("}") + 1])
     except Exception as e:
         code = getattr(getattr(e, "response", None), "status_code", None)
@@ -70,11 +85,11 @@ def call(model, messages, timeout=90):
     return out
 
 
-def ask(messages):
+def ask(messages, on_part=None):
     last = RuntimeError("هیچ مدل فعالی نیست")
     for model in order()[:int(config.env("AI_MAX_MODEL_TRIES", "4"))]:
         try:
-            return call(model, messages)
+            return call(model, messages, on_part=on_part)
         except Exception as e:
             log.warning("ai model %s: %s", model, HEALTH[model]["error"])
             last = e

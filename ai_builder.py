@@ -105,7 +105,7 @@ def build(ctx, p, request, approved=False):
     messages = [{"role": "system", "content": RULES},
                 {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
     for _ in range(3):
-        out = ai_pool.ask(messages)
+        out = ai_pool.ask(messages, preview.live(ctx, p["name"] if p else "ربات تازه", nodes))
         new, errors = apply(nodes, out)
         changed = bool(out.get("upsert") or out.get("delete"))
         if not changed or not errors:
@@ -132,7 +132,7 @@ def build(ctx, p, request, approved=False):
              "about": "", "nodes": {}, "seq": 0, "updated": time.time()}
         store.db.projects.insert_one(dict(p))
     if changed:
-        ctx.view("🧪 ساخته شد؛ در حال بازبینی…")
+        ctx.view(preview.render((p or {}).get("name", "ربات"), new, nodes, "🔍 <code>review</code>"))
         new, note = review(request, new)
         answer += "\n\n" + note
     change = {"chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
@@ -148,8 +148,11 @@ def build(ctx, p, request, approved=False):
     if changed and nodes:
         rows.append([B("↩️ برگرداندن تغییر", f"undo:{pid}")])
     rows = [[B("💡 " + x, f"ag:{i}")] for i, x in enumerate(ideas)] + rows
-    ctx.view(esc(answer), rows)
-    preview.refresh(ctx)
+    if changed:
+        ctx.view(preview.render(p["name"], new, nodes, "✅ <code>ready</code>", True))
+        ctx.say(esc(answer), rows)
+    else:
+        ctx.view(esc(answer), rows)
 
 
 def submit(ctx, pid, text, approved=False):

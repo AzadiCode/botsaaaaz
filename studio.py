@@ -2,6 +2,7 @@
 import ai_builder
 import ai_pool
 import preview
+import re
 import json, time, datetime
 import config, editor, sim, publish, validate, templates, registry
 import db as store
@@ -302,6 +303,12 @@ def on_callback(ctx, data):
 def on_message(ctx, msg):
     text = (msg.get("text") or "").strip()
     st = ctx.user.get("state") or {}
+    if re.fullmatch(r"/(n\d{1,4}|map)", text) and st.get("s") != "sim":
+        p = project(ctx, (store.db.users.find_one({"_id": ctx.uid}) or {}).get("last"))
+        if p and text == "/map":
+            return ctx.say(preview.render(p["name"], p["nodes"], done=True))
+        if p and text[1:] in p["nodes"]:
+            return editor.node_view(ctx, p, text[1:])
     if text.startswith("/"):
         parts = text.split()
         if ctx.uid in config.ADMIN_IDS and parts[0] in ("/admin", "/block", "/unblock"):
@@ -379,4 +386,3 @@ def handle(bot, update):
         on_callback(ctx, cq.get("data") or "")
     else:
         on_message(ctx, msg)
-    preview.refresh(ctx)

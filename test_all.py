@@ -204,4 +204,30 @@ assert IO.errors == 1
 S(tap(A, f"dely:{pid}"))
 assert not store.db.bots.find_one({"pid": pid}) and not store.db.records.find({"pid": pid})
 print("ok  حلقه، SSRF و حذف پروژه")
+# هوش مصنوعی: طرح همراه با پیش‌نویس باید نمایش داده شود و ذخیره نشود
+import ai_builder, ai_pool
+ai_out = {"reply": "طرح آماده است.", "question": "آیا این طرح را تایید می‌کنی؟", "plan": "۱. هدف: بازی حدس\n۲. منو: شروع بازی",
+          "name": "بازی حدس", "upsert": {"n1": {"type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}, "buttons": []},
+                                  "n2": {"type": "message", "cfg": {"text": "سلام"}, "next": {}, "buttons": []}}, "delete": []}
+orig_ask = ai_pool.ask
+ai_pool.ask = lambda messages, on_part=None: ai_out
+
+
+class PlanCtx:
+    uid = chat = 555
+    user = {}
+
+    def state(self, v): self.user["state"] = v
+    def view(self, text, rows=None): self.text, self.rows = text, rows; return {"ok": True}
+    def say(self, text, rows=None): return self.view(text, rows)
+
+
+c = PlanCtx()
+ai_builder.build(c, None, "یه ربات بازی بساز")
+ai_pool.ask = orig_ask
+assert "طرح پیشنهادی" in c.text and "۱. هدف" in c.text, c.text
+assert "<b>BOT</b>" in c.text and c.rows[0][0]["callback_data"] == "ag:ok", c.rows
+assert not store.db.projects.find({"owner": 555}), "پیش‌نویس طرح نباید ذخیره شود"
+assert c.user["state"]["plan"].startswith("۱. هدف"), c.user["state"]
+print("ok  طرح هوش مصنوعی همراه با نقشه نمایش داده می‌شود و تا تایید ذخیره نمی‌شود")
 print("همه‌ی تست‌ها موفق بود")

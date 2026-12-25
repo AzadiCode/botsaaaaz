@@ -8,7 +8,7 @@ log = logging.getLogger("studio")
 BUSY = set()
 
 RULES = """تو معمار ربات تلگرام هستی و فقط با بخش‌های CATALOG می‌سازی. فقط یک JSON برگردان:
-{"reply":"توضیح کوتاه و ساده","question":"","name":"نام ربات","upsert":{"n1":{"type":"command","cfg":{"command":"start"},"next":{"next":"n2"},"buttons":[]}},"delete":[],"gaps":[{"key":"english_snake","need":"خواسته‌ی کاربر","missing":"قابلیتی که موتور ندارد"}]}
+{"reply":"توضیح کوتاه و ساده","question":"","plan":"","name":"نام ربات","upsert":{"n1":{"type":"command","cfg":{"command":"start"},"next":{"next":"n2"},"buttons":[]}},"delete":[],"gaps":[{"key":"english_snake","need":"خواسته‌ی کاربر","missing":"قابلیتی که موتور ندارد"}]}
 - شناسه‌ها n1,n2,... ؛ در upsert هر بخش کامل نوشته شود و بخش‌های بدون تغییر نیایند.
 - buttons فقط روی message: ردیف‌ها [[{"label":"..","go":"n3"}]] یا url؛ رنگ اختیاری: "style":"success" (سبز) یا "primary" (آبی) یا "danger" (قرمز).
 - متغیر در متن {name} ، سراسری {g.name} ، شناسه ادمین و مقدارهای نامعلوم را از خود کاربر بپرس.
@@ -17,6 +17,7 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - برای عیب‌یابی، PROBLEMS و LOGS را بررسی و علت را ساده بگو.
 روش کار تو مثل یک ایجنت حرفه‌ای است:
 - ربات تازه یا تغییر بزرگ، وقتی APPROVED=false: چیزی نساز؛ فقط "plan" بده (متن ساده و شماره‌دار: هدف، منوها و مسیرها، داده‌ها، بخش مدیر، آنچه ممکن نیست).
+- وقتی plan می‌دهی: رشته‌ی "plan" را همیشه پر کن (چند خط شماره‌دار)، "upsert" را خالی بگذار و در "question" نپرس «تایید می‌کنی؟» مگر اینکه plan نوشته شده باشد. reply کوتاه: «این طرح را تایید کن.»
 - تغییر کوچک و رفع خطا را مستقیم انجام بده. وقتی APPROVED=true کامل بساز.
 - کیفیت: متن‌های گرم و روشن فارسی با ایموجی کم، دکمه‌ی بازگشت، تأیید پیش از ثبت، پیام خالی/خطا، هیچ مسیر نیمه‌کاره.
 - reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است."""
@@ -115,10 +116,17 @@ def build(ctx, p, request, approved=False):
             break
         messages += [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
                      {"role": "user", "content": "خطاها را اصلاح و JSON کامل را دوباره بده: " + json.dumps(errors, ensure_ascii=False)}]
-    if out.get("plan") and not changed and not approved:
-        ctx.state({"s": "ai", "pid": p["_id"] if p else "", "asked": request[-2500:], "plan": str(out["plan"])[:2500]})
-        return show("📋 <b>طرح پیشنهادی</b>\n\n" + esc(str(out["plan"])[:1800]) + "\n\nتغییری می‌خواهید؟ بنویسید.",
-                        [[B("✅ همین را بساز", "ag:ok"), B("✖️ لغو", "h")]])
+    plan = str(out.get("plan") or "").strip()
+    answer = str(out.get("question") or out.get("reply") or "").strip()
+    draft = new if changed and not errors else None
+    asking = bool(draft) and any(w in answer for w in ("تایید", "تأیید", "طرح"))
+    if not approved and (plan or asking):
+        # طرح همیشه نمایش داده می‌شود؛ پیش‌نویس همراه آن فقط نقشه است و هنوز ذخیره نمی‌شود
+        text = plan or "این نقشه‌ی پیشنهادی است:\n" + answer
+        ctx.state({"s": "ai", "pid": p["_id"] if p else "", "asked": request[-2500:], "plan": text[:2500]})
+        return show("📋 <b>طرح پیشنهادی</b>\n\n" + esc(text[:1800]) + "\n\nتاییدی؟ دکمه‌ی «✅ همین را بساز» را بزنید یا تغییر را بنویسید.",
+                    [[B("✅ همین را بساز", "ag:ok"), B("✖️ لغو", "h")]],
+                    draft or nodes, p["_id"] if p else None, old=nodes if draft else None, done=True)
     for g in (out.get("gaps") or [])[:3]:
         report_gap(ctx, g.get("key"), g.get("need") or request, g.get("missing"))
     if changed and errors:

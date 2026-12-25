@@ -146,7 +146,7 @@ def submit(ctx, pid, text):
         try:
             build(ctx, project(ctx, pid) if pid else None, text[:3000])
         except Exception as e:
-            log.warning("ai: %s", type(e).__name__)
+            log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
             ctx.say("خطا در ارتباط با هوش مصنوعی؛ دوباره بفرستید.")
         finally:
             BUSY.discard(ctx.uid)

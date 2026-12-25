@@ -7,7 +7,7 @@
 3. فایل‌ها را در GitHub بگذارید و در Render یک Web Service (Python) بسازید.
    - Build: `pip install -r requirements.txt`
    - Start: `gunicorn app:app --workers 1 --threads 8`
-4. متغیرها: `BOT_TOKEN`، `SECRET_KEY`، `MONGO_URI` (ضروری)، `ADMIN_IDS` (اختیاری). بقیه در `.env.example`.
+4. متغیرها: `BOT_TOKEN`، `SECRET_KEY`، `MONGO_URI` و `ADMIN_IDS` (اختیاری؛ بدون `MONGO_URI` دیتابیس موقت است و با هر ری‌استارت همه‌چیز پاک می‌شود). بقیه در `.env.example`.
 5. Deploy کنید و به ربات استودیو /start بزنید. اگر متغیری کم باشد، برنامه با خطای واضح بالا نمی‌آید.
 
 **فقط `--workers 1`**: ترتیب پیام‌ها و محدودیت درخواست داخل همان پروسه کنترل می‌شود.
@@ -19,6 +19,7 @@
 ## فایل‌ها
 | فایل | کار |
 |---|---|
+| 00-AI-READ-THIS-FIRST.md | راهنمای هوش مصنوعی برای تغییرات بعدی |
 | app.py | وب‌هوک‌ها و راه‌اندازی |
 | config.py | متغیرها و سقف‌ها |
 | db.py | MongoDB، ایندکس، رمزنگاری، گزارش |

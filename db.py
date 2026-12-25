@@ -16,11 +16,15 @@ SCHEMA = 1
 
 def init(database=None):
     global db
-    if database is None:
+    if database is None and config.MONGO_URI:
         from pymongo import MongoClient
         client = MongoClient(config.MONGO_URI, serverSelectionTimeoutMS=8000)
         client.admin.command("ping")
         database = client[config.DB_NAME]
+    elif database is None:
+        import mongomock
+        database = mongomock.MongoClient()[config.DB_NAME]
+        log.warning("MONGO_URI تنظیم نشده: دیتابیس موقت است و با ری‌استارت همه‌چیز پاک می‌شود")
     db = database
     db.projects.create_index([("owner", 1), ("updated", -1)])
     db.bots.create_index([("pid", 1)], unique=True)

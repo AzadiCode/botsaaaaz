@@ -25,7 +25,7 @@ RATE_PER_MIN = 40        # پیام هر کاربر در دقیقه
 def require():
     """در اجرای واقعی، تنظیمات ضروری باید باشند."""
     missing = [n for n, v in (("BOT_TOKEN", BOT_TOKEN), ("SECRET_KEY", SECRET_KEY),
-                              ("MONGO_URI", MONGO_URI), ("BASE_URL", BASE_URL)) if not v]
+                              ("BASE_URL", BASE_URL)) if not v]
     if missing:
         raise RuntimeError("متغیرهای محیطی تنظیم نشده‌اند: " + ", ".join(missing))
     if len(SECRET_KEY) < 24:

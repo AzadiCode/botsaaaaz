@@ -11,6 +11,7 @@ studio_bot = tg.Bot(config.BOT_TOKEN)
 make_bot = tg.Bot                       # در تست جایگزین می‌شود
 _bots, _rate = {}, {}
 _locks = [threading.Lock() for _ in range(64)]
+_claim = threading.Lock()
 
 
 def bot_for(rec):
@@ -212,10 +213,11 @@ def process_bot(pid, update, job=None):
 
 def work_one(studio_handler):
     now = time.time()
-    item = store.db.queue.find_one_and_update(
-        {"status": "queued", "run_at": {"$lte": now}},
-        {"$set": {"status": "run", "started": now}, "$inc": {"tries": 1}},
-        sort=[("run_at", 1)], return_document=True)
+    with _claim:
+        item = store.db.queue.find_one_and_update(
+            {"status": "queued", "run_at": {"$lte": now}},
+            {"$set": {"status": "run", "started": now}, "$inc": {"tries": 1}},
+            sort=[("run_at", 1)], return_document=True)
     if not item:
         return False
     src, up = item["source"], item["update"]

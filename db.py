@@ -22,8 +22,8 @@ def init(database=None):
         client.admin.command("ping")
         database = client[config.DB_NAME]
     elif database is None:
-        import mongomock
-        database = mongomock.MongoClient()[config.DB_NAME]
+        import memory_db
+        database = memory_db.Database()
         log.warning("MONGO_URI تنظیم نشده: دیتابیس موقت است و با ری‌استارت همه‌چیز پاک می‌شود")
     db = database
     db.projects.create_index([("owner", 1), ("updated", -1)])

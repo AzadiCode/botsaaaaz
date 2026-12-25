@@ -33,7 +33,7 @@
 | editor.py | ویرایشگر بخش‌ها و دکمه‌ها |
 | sim.py | شبیه‌ساز |
 | templates.py | قالب‌ها |
-| test_all.py, fake_mongo.py | تست (روی سرور لازم نیست) |
+| test_all.py, memory_db.py | تست (روی سرور لازم نیست) |
 
 ## دیتابیس
 | مجموعه | محتوا |

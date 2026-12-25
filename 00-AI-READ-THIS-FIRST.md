@@ -29,7 +29,7 @@
 | `ui.py` | ابزار مشترک رابط | `Ctx`, `B`, `project`, `save` |
 | `sim.py` | تست داخل چت | `SimIO`, `feed` |
 | `templates.py` | قالب‌های آماده | `TEMPLATES` |
-| `test_all.py`, `fake_mongo.py` | تست | |
+| `test_all.py`, `memory_db.py` | تست | |
 
 ## Quick routing
 | درخواست | باز کن | شاید هم |
@@ -54,7 +54,7 @@
 - صف و قفل‌ها به `--workers 1` وابسته‌اند.
 
 ## Tunables / env
-`BOT_TOKEN`, `SECRET_KEY` (عوض نشود), `MONGO_URI` (اختیاری؛ خالی = mongomock موقت), `BASE_URL`, `DB_NAME`, `ADMIN_IDS`, `WORKERS`, `MAX_PROJECTS`.
+`BOT_TOKEN`, `SECRET_KEY` (عوض نشود), `MONGO_URI` (اختیاری؛ خالی = `memory_db.py` موقت), `BASE_URL`, `DB_NAME`, `ADMIN_IDS`, `WORKERS`, `MAX_PROJECTS`.
 
 ## وضعیت
 تلگرام و MongoDB واقعی هنوز تست نشده‌اند. نداریم: گروه/کانال، پیام همگانی، خروجی داده، Undo، پنل مدیر کامل. جزئیات در `README.md`.
@@ -62,4 +62,5 @@
 ## Changelog
 - R1: نسخه‌ی اول استودیو.
 - R2: افزودن راهنمای AI.
+- R4: دیتابیس موقت داخلی `memory_db.py` به‌جای mongomock؛ لاگ دریافت Update و خطای کامل.
 - R3: `MONGO_URI` اختیاری شد (مثل نمونه).

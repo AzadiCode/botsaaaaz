@@ -25,6 +25,7 @@ def create_app(database=None, start=True):
         up = request.get_json(silent=True)
         if not isinstance(up, dict) or "update_id" not in up:
             return "", 400
+        logging.getLogger("studio").info("update %s received (%s)", up["update_id"], source)
         runtime.enqueue(source, up)
         return "ok"
 
@@ -48,6 +49,8 @@ def create_app(database=None, start=True):
             raise RuntimeError("setWebhook استودیو ناموفق بود: " + str(r.get("description")))
         runtime.studio_bot.call("setMyCommands", commands=[{"command": "start", "description": "خانه"}])
         runtime.start_workers(studio_handler)
+        info = runtime.studio_bot.call("getMe").get("result", {})
+        logging.getLogger("studio").info("studio ready: @%s  webhook: %s/studio", info.get("username"), config.BASE_URL)
     return app
 
 

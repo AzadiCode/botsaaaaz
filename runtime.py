@@ -1,5 +1,5 @@
 """صف Updateها و اجرای ربات‌های منتشرشده."""
-import time, json, socket, ipaddress, threading, datetime, logging, uuid
+import re, time, json, socket, ipaddress, threading, datetime, logging, uuid, traceback
 from urllib.parse import urlsplit
 import requests
 import config, engine, tg
@@ -231,7 +231,7 @@ def work_one(studio_handler):
                 process_bot(src, up, item.get("job"))
         status = "done"
     except Exception as e:                      # خرابی یک ربات به بقیه سرایت نمی‌کند
-        log.error("job failed: %s", type(e).__name__)
+        log.error("job failed:\n%s", re.sub(r"\d{6,12}:[A-Za-z0-9_-]{30,}", "<token>", traceback.format_exc()))
         store.log_event(src, "error", "اجرای ناموفق: " + type(e).__name__)
         status = "failed"
     store.db.queue.update_one({"_id": item["_id"]}, {"$set": {"status": status}})
@@ -247,6 +247,9 @@ def _user_lock(src, uid):
 
 def recover():
     """کارهای نیمه‌تمام بعد از ری‌استارت: یک بار دوباره، بعد رها."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    store.db.queue.delete_many({"expire": {"$lt": now}})
+    store.db.logs.delete_many({"expire": {"$lt": now}})
     old = time.time() - 180
     for d in list(store.db.queue.find({"status": "run", "started": {"$lt": old}})):
         store.db.queue.update_one({"_id": d["_id"]}, {"$set": {"status": "queued" if d["tries"] < 2 else "failed"}})

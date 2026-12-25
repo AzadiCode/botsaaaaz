@@ -2,7 +2,7 @@
 import os, json
 os.environ.update(BOT_TOKEN="111111:" + "a" * 35, SECRET_KEY="test-secret-key-of-enough-length",
                   BASE_URL="https://example.test")
-import app as application, runtime, studio, config, validate, templates, engine, fake_mongo
+import app as application, runtime, studio, config, validate, templates, engine, memory_db
 import db as store
 
 sent = []
@@ -22,7 +22,7 @@ class FakeBot:
 
 runtime.make_bot = FakeBot
 runtime.studio_bot = FakeBot(config.BOT_TOKEN)
-web = application.create_app(fake_mongo.Database(), start=False).test_client()
+web = application.create_app(memory_db.Database(), start=False).test_client()
 uid_counter = [0]
 
 

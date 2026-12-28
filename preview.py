@@ -26,7 +26,7 @@ def linker(ctx, pid):
     def link(text, *target):
         if not pid or "name" not in USERNAME:
             return text
-        return f'<a href="https://t.me/{USERNAME["name"]}?start=e-{pid}-{"-".join(map(str, target))}">{text}</a>'
+        return text
     return link
 
 

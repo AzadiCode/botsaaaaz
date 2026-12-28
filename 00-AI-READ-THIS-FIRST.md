@@ -26,7 +26,6 @@
 | `runtime.py` | صف، ربات‌های کاربران، API امن | `enqueue`, `process_bot`, `LiveIO` |
 | `publish.py` | توکن، Webhook، نسخه‌ها | `connect`, `publish`, `rollback` |
 | `studio.py` | صفحه‌ها و روتر استودیو، `/admin` | `on_callback`, `on_message` |
-| `editor.py` | نقشه، بخش، فیلد، دکمه، اتصال | `tree`, `node_view`, `parse` |
 | `ui.py` | ابزار مشترک رابط | `Ctx`, `B`, `project`, `save` |
 | `sim.py` | تست داخل چت | `SimIO`, `feed` |
 | `templates.py` | قالب‌های آماده | `TEMPLATES` |
@@ -35,9 +34,7 @@
 ## Quick routing
 | درخواست | باز کن | شاید هم |
 |---|---|---|
-| متن و دکمه‌ی صفحه‌های استودیو | `studio.py` | `editor.py` |
-| نقشه، ویرایش بخش، دکمه‌ها | `editor.py` | `studio.py` (callback) |
-| نوع بخش تازه | `registry.py`, `engine.py` (`step`) | `editor.py` (`NEW_TYPES`)، `validate.py`، `sim.py` و `runtime.py` (اگر io تازه خواست) |
+| متن و دکمه‌ی صفحه‌های استودیو | `studio.py` | نقشه، ویرایش بخش، دکمه‌ها | نوع بخش تازه | `registry.py`, `engine.py` (`step`) | `editor.py` (`NEW_TYPES`)، `validate.py`، `sim.py` و `runtime.py` (اگر io تازه خواست) |
 | رفتار ربات ساخته‌شده | `engine.py`, `runtime.py` | |
 | گروه/کانال | `runtime.py` (`process_bot`)، `publish.py` (`allowed_updates`) | `registry.py` |
 | انتشار و نسخه | `publish.py` | `studio.py` |
@@ -73,3 +70,4 @@
 - ai_builder.py: ساخت/تغییر/عیب‌یابی با هوش مصنوعی + /gaps برای ادمین. env: AI_BASE_URL, AI_API_KEY, AI_MODEL, ADMIN_IDS
 - مینی‌اپ تصویری بر پایه‌ی robobuf-studio-v7 اضافه شد (/app)؛ پروژه‌ی تغییرکرده در چت در مینی‌اپ قفل است.
 - ویرایش دستی چت خاموش شد (MANUAL_EDITOR)، پنل ادمین اضافه شد، مینی‌اپ همه‌ی پروژه‌ها را باز می‌کند (decompile) و نوار پایین/پنل‌ها مرتب شد.
+- ساخت دستی در چت کامل حذف شد (editor.py و templates.py)؛ ساخت فقط با هوش مصنوعی و مینی‌اپ. MANUAL_EDITOR دیگر وجود ندارد.

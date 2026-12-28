@@ -2,9 +2,52 @@
 import os, json
 os.environ.update(BOT_TOKEN="111111:" + "a" * 35, SECRET_KEY="test-secret-key-of-enough-length",
                   BASE_URL="https://example.test")
-import os; os.environ["MANUAL_EDITOR"] = "1"
-import app as application, runtime, studio, config, validate, templates, engine, memory_db
+import app as application, runtime, studio, config, validate, engine, memory_db
 import db as store
+
+# --- داده‌ی نمونه برای تست ---
+
+
+def _n(nid, type_, cfg=None, next_=None, buttons=None):
+    return {"id": nid, "type": type_, "cfg": cfg or {}, "next": next_ or {}, "buttons": buttons or []}
+
+
+def _start(to):
+    return _n("n1", "command", {"command": "start", "desc": "شروع"}, {"next": to})
+
+
+def blank():
+    return [_start("n2"), _n("n2", "message", {"text": "سلام {first_name} 👋"})]
+
+
+def support():
+    return [_start("n2"),
+            _n("n2", "message", {"text": "سلام {first_name}! چطور کمک کنیم؟"},
+               buttons=[[{"label": "📨 ثبت درخواست", "go": "n3"}], [{"label": "🗂 درخواست‌های من", "go": "n7"}]]),
+            _n("n3", "ask", {"text": "درخواست خود را بنویسید:", "var": "request"}, {"next": "n4"}),
+            _n("n4", "save", {"coll": "tickets", "fields": "متن={request}"}, {"next": "n5"}),
+            _n("n5", "notify", {"text": "درخواست تازه از {first_name} ({user_id}):\n{request}"}, {"next": "n6", "error": "n6"}),
+            _n("n6", "message", {"text": "ثبت شد ✅"}),
+            _n("n7", "load", {"coll": "tickets", "var": "list", "scope": "mine"}, {"next": "n8", "empty": "n9"}),
+            _n("n8", "message", {"text": "{list}"}),
+            _n("n9", "message", {"text": "هنوز درخواستی ندارید."})]
+
+
+def signup():
+    return [_start("n2"),
+            _n("n2", "message", {"text": "قوانین: محترمانه رفتار کنید."}, buttons=[[{"label": "✅ می‌پذیرم", "go": "n3"}]]),
+            _n("n3", "ask", {"text": "شماره موبایل خود را بفرستید:", "var": "phone", "kind": "phone"}, {"next": "n4"}),
+            _n("n4", "save", {"coll": "members", "fields": "نام={first_name}\nشماره={phone}"}, {"next": "n5"}),
+            _n("n5", "message", {"text": "ثبت‌نام شدید 🎉"}, buttons=[[{"label": "ℹ️ درباره ما", "go": "n6"}]]),
+            _n("n6", "message", {"text": "متن معرفی خود را اینجا بنویسید."})]
+
+
+TEMPLATES = {"blank": ("📄 ربات خالی", blank), "support": ("🎧 پشتیبانی", support), "signup": ("📋 ثبت‌نام", signup)}
+
+
+def build(key):
+    return {n["id"]: n for n in TEMPLATES[key][1]()}
+
 
 sent = []
 
@@ -65,49 +108,22 @@ def texts():
 
 A, B_, END = 10, 20, 30
 S(msg(A, "/start"))
-S(tap(A, "new"))
-S(tap(A, "tpl:blank"))
-S(msg(A, "ربات من"))
-p = store.db.projects.find_one({"owner": A})
-pid = p["_id"]
-# ساخت دکمه و گره تازه
-S(tap(A, f"ba:{pid}:n2"))
-S(msg(A, "ثبت نام"))
-# دکمه‌ی لینک با رنگ سبز (style)
-S(tap(A, f"ba:{pid}:n2"))
-S(msg(A, "Get 3 days FREE"))
-S(tap(A, f"bu:{pid}:n2:1:0"))
-S(msg(A, "https://example.com"))
-S(tap(A, f"bc:{pid}:n2:1:0"))
-S(tap(A, f"bcol:{pid}:n2:1:0:success"))
-link_btn = store.db.projects.find_one({"_id": pid})["nodes"]["n2"]["buttons"][1][0]
-assert link_btn == {"label": "Get 3 days FREE", "url": "https://example.com", "style": "success"}, link_btn
-kb = engine.keyboard({"id": "n2", "type": "message", "cfg": {}, "buttons": [[link_btn]]}, engine.fresh_state(), {})
-assert kb == {"inline_keyboard": [[{"text": "Get 3 days FREE", "url": "https://example.com", "style": "success"}]]}, kb
-S(tap(A, f"bm:{pid}:n2:0:0:ask"))
-S(tap(A, f"f:{pid}:n3:text"))
-S(msg(A, "سنت چند است؟"))
-S(tap(A, f"f:{pid}:n3:var"))
-S(msg(A, "age"))
-S(tap(A, f"cv:{pid}:n3:kind:number"))
-S(tap(A, f"mk:{pid}:condition:n3:next"))
-S(tap(A, f"f:{pid}:n4:rules"))
-S(msg(A, "age >= 18"))
-S(tap(A, f"mk:{pid}:message:n4:yes"))
-S(tap(A, f"f:{pid}:n5:text"))
-S(msg(A, "بزرگسال {age}", entities=[{"type": "bold", "offset": 0, "length": 7}]))
-S(tap(A, f"mk:{pid}:message:n4:no"))
-S(tap(A, f"f:{pid}:n6:text"))
-S(msg(A, "کم‌سن"))
-for c in (f"tree:{pid}:0", f"n:{pid}:n4", f"bt:{pid}:n2", f"bb:{pid}:n2:0:0", f"bg:{pid}:n2:0:0", f"be:{pid}:n2:0:0:0",
-          f"co:{pid}:n4:yes", f"add:{pid}:-:-", f"chk:{pid}", f"data:{pid}", f"conn:{pid}", f"ver:{pid}", f"ls:{pid}:msg:0",
-          f"pv:{pid}:n2", "my:0", "acct", "mode", "help"):
+pid = "p1"
+nodes = {n["id"]: n for n in [
+    _start("n2"),
+    _n("n2", "message", {"text": "سلام {first_name}"}, buttons=[[{"label": "ثبت نام", "go": "n3"}]]),
+    _n("n3", "ask", {"text": "سنت چند است؟", "var": "age", "kind": "number"}, {"next": "n4"}),
+    _n("n4", "condition", {"rules": "age >= 18"}, {"yes": "n5", "no": "n6"}),
+    _n("n5", "message", {"text": "<b>بزرگسال</b> {age}"}),
+    _n("n6", "message", {"text": "کم‌سن"})]}
+store.db.projects.insert_one({"_id": pid, "owner": A, "name": "ربات من", "about": "", "nodes": nodes, "seq": 6, "updated": 1})
+for c in (f"p:{pid}", f"chk:{pid}", f"data:{pid}", f"conn:{pid}", f"ver:{pid}", "my:0", "help"):
     S(tap(A, c))
     assert sent, c
-print("ok  ساخت و ویرایش و همه‌ی صفحه‌ها")
-p = store.db.projects.find_one({"_id": pid})
-assert p["nodes"]["n5"]["cfg"]["text"] == "<b>بزرگسال</b> {age}"
-assert not [x for x in validate.check(p["nodes"]) if x[0] == "error"], validate.check(p["nodes"])
+for c in ("new", "acct", f"tree:{pid}:0", f"n:{pid}:n2"):     # دکمه‌های پیام‌های قدیمی
+    S(tap(A, c))
+assert store.db.projects.count_documents({"owner": A}) == 1
+print("ok  صفحه‌ها؛ ساخت دستی در دسترس نیست")
 
 S(tap(A, f"sim:{pid}"))
 S(tap(A, f"s:{pid}:n2:0:0"))
@@ -120,7 +136,7 @@ print("ok  شبیه‌ساز و اعتبارسنجی")
 
 # جداسازی کاربران
 before = json.dumps(store.db.projects.find_one({"_id": pid}))
-for c in (f"p:{pid}", f"dely:{pid}", f"puby:{pid}", f"cv:{pid}:n3:kind:text"):
+for c in (f"p:{pid}", f"dely:{pid}", f"puby:{pid}", f"ren:{pid}"):
     S(tap(B_, c))
 assert json.dumps(store.db.projects.find_one({"_id": pid})) == before
 print("ok  جداسازی داده‌ی کاربران")
@@ -158,8 +174,9 @@ web.post(f"/bot/{rec['hid']}", json=up, headers={"X-Telegram-Bot-Api-Secret-Toke
 assert not runtime.work_one(application.studio_handler)
 print("ok  ربات منتشرشده پاسخ می‌دهد؛ Update تکراری اجرا نمی‌شود")
 
-S(tap(A, f"f:{pid}:n2:text"))
-S(msg(A, "نسخه دو"))
+draft = store.db.projects.find_one({"_id": pid})["nodes"]
+draft["n2"]["cfg"]["text"] = "نسخه دو"
+store.db.projects.update_one({"_id": pid}, {"$set": {"nodes": draft}})
 R(msg(END, "/start"))
 assert "سلام" in texts()
 S(tap(A, f"puby:{pid}"))
@@ -171,9 +188,9 @@ assert "سلام Ali" in texts()
 print("ok  پیش‌نویس جدا، نسخه‌ی دو و بازگشت")
 
 # قالب‌ها: معتبر و قابل اجرا (ذخیره، خواندن، خبر به مدیر)
-for key in templates.TEMPLATES:
-    assert not [x for x in validate.check(templates.build(key)) if x[0] == "error"], key
-store.db.versions.insert_one({"_id": "x", "pid": pid, "no": 9, "t": 0, "nodes": json.dumps(templates.build("support"))})
+for key in TEMPLATES:
+    assert not [x for x in validate.check(build(key)) if x[0] == "error"], key
+store.db.versions.insert_one({"_id": "x", "pid": pid, "no": 9, "t": 0, "nodes": json.dumps(build("support"))})
 store.db.bots.update_one({"pid": pid}, {"$set": {"live": 9}})
 R(msg(END, "/start"))
 R(tap(END, "b:n2:0:0"))
@@ -186,7 +203,7 @@ S(tap(A, f"col:{pid}:0"))
 assert "مشکل دارم" in texts()
 print("ok  داده‌ها و قالب پشتیبانی")
 
-loop = templates.build("blank")
+loop = build("blank")
 loop["n2"]["next"]["next"] = "n2"
 assert any("حلقه" in m for _, _, m in validate.check(loop))
 assert not runtime.public_host("https://127.0.0.1/x") and not runtime.public_host("http://example.com")

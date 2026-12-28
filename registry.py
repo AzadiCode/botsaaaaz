@@ -56,6 +56,10 @@ NODES = {
                    input="مقدار متغیر", output="یکی از خروجی‌های حالت‌دار یا «بقیه»",
                    ports={**{f"c{i}": f"حالت {i + 1}" for i in range(8)}, "next": "بقیه"},
                    fields=[("var", "نام متغیر", "var", False, True), ("cases", "حالت‌ها (هر خط یکی)", "lines", False, True)]),
+    "join": dict(title="🔒 عضویت اجباری", what="بررسی می‌کند کاربر در کانال یا گروه عضو باشد. اگر نباشد، پیام عضویت با دکمه‌ی «عضو شدم» می‌فرستد و بعد از عضویت ادامه می‌دهد.",
+                 input="@کانال یا شناسه‌ی عددی", output="بعد از عضویت", ports={"next": "بعدی"},
+                 fields=[("target", "کانال یا گروه (@ یا شناسه)", "line", False, True),
+                         ("text", "پیام هنگام عدم عضویت (اختیاری)", "html", True, False)]),
 }
 TRIGGERS = ("command", "text")
 
@@ -66,7 +70,7 @@ def title(node):
 
 def summary(node):
     c = node.get("cfg", {})
-    for k in ("command", "match", "text", "var", "coll", "url", "seconds", "rules"):
+    for k in ("command", "match", "text", "var", "coll", "url", "seconds", "rules", "target"):
         v = c.get(k)
         if v not in (None, ""):
             import re

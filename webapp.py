@@ -3,15 +3,45 @@ import os, re, time, json, hmac, hashlib
 from urllib.parse import parse_qsl
 from flask import request, send_file, jsonify
 from html import unescape
-import config, validate, publish, registry, engine
+import config, validate, publish, registry, engine, runtime
 import db as store
 from tg import esc
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
-KINDS = {"start", "msg", "menu", "ask", "cond", "branch", "set", "save", "load", "erase", "api", "delay", "note", "sub", "adv"}
+KINDS = {"start", "msg", "media", "menu", "ask", "cond", "branch", "set", "save", "load", "erase", "api", "delay", "note", "sub", "join", "adv"}
 ANSWER = {"": "text", "num": "number", "tel": "phone", "mail": "email", "photo": "photo"}
 OPS = ("set", "add", "sub", "mul", "append")
 VARNAME = re.compile(r"[^\W\d]\w*")
+
+
+def _media_kind(f):
+    mt = (f.mimetype or "").lower()
+    name = (f.filename or "").lower()
+    if mt.startswith("image/"):
+        if mt == "image/webp" or name.endswith(".webp"):
+            return "sticker"
+        return "photo"
+    if mt.startswith("video/"):
+        if "gif" in mt or name.endswith(".gif"):
+            return "animation"
+        return "video"
+    if mt.startswith("audio/"):
+        if "ogg" in mt or name.endswith(".ogg") or name.endswith(".oga"):
+            return "voice"
+        return "audio"
+    if name.endswith((".jpg", ".jpeg", ".png")):
+        return "photo"
+    if name.endswith(".gif"):
+        return "animation"
+    if name.endswith((".mp4", ".mov", ".webm")):
+        return "video"
+    if name.endswith((".mp3", ".m4a", ".wav", ".flac")):
+        return "audio"
+    if name.endswith((".ogg", ".oga")):
+        return "voice"
+    if name.endswith(".webp"):
+        return "sticker"
+    return "document"
 
 
 def user_id(init):
@@ -90,9 +120,16 @@ def decompile(nodes):
             n["out"] = [po("next")]
         elif t == "message":
             n["kb"] = c.get("kb", "inline")
-            if b.get("buttons"):
+            if c.get("media"):
+                n["k"] = "media"
+                n["media"] = c.get("media")
+                n["out"] = [po("next")]
+            elif b.get("buttons"):
                 n["k"] = "menu"
-                for i, row in enumerate(b["buttons"]):
+                rows = b.get("buttons") or []
+                if rows and all(len(r) == len(rows[0]) for r in rows) and len(rows[0]) > 1:
+                    n["cols"] = len(rows[0])
+                for i, row in enumerate(rows):
                     for j, x in enumerate(row):
                         o = {"t": x["label"], "to": x.get("go"), "b": [i, j]}
                         if x.get("url"):
@@ -135,7 +172,12 @@ def decompile(nodes):
             n.update(k="note")
         elif t == "sub":
             n.update(k="sub", text="")
-        if n["k"] not in ("msg", "menu") and not n["out"]:
+        elif t == "join":
+            n.update(k="join", target=c.get("target", ""))
+            if c.get("text"):
+                n["text"] = c.get("text")
+            n["out"] = [po("next")]
+        if n["k"] not in ("msg", "menu", "media") and not n["out"]:
             keep = [p for p in ports if nxt.get(p) or p != "error"]
             n["out"] = [{"t": ports[p] if len(keep) > 1 else "", "to": nxt.get(p), "p": p} for p in keep]
         if n["k"] == "adv":
@@ -181,7 +223,7 @@ def from_base(n, b, N):
                 cfg["match"] = text.strip()[:200]
         elif t == "api":
             cfg["url"] = text.strip()[:500]
-        elif t in ("message", "ask", "notify"):
+        elif t in ("message", "ask", "notify", "join"):
             html = "<" not in str(cfg.get("text") or "")
             cfg["text"] = esc(text) if html else text
         elif t == "set":
@@ -238,6 +280,14 @@ def from_base(n, b, N):
             cfg["var"] = var
         if "op" in n and n.get("op") in OPS:
             cfg["op"] = n["op"]
+    if t == "join" and "target" in n:
+        cfg["target"] = str(n.get("target") or "").strip()[:200]
+    if t == "message" and "media" in n:
+        m = n.get("media")
+        if isinstance(m, dict) and m.get("kind"):
+            cfg["media"] = m
+        else:
+            cfg.pop("media", None)
     for index, o in enumerate(raw_out):
         tg = tos(o.get("to"), N)
         if o.get("p") in ports:
@@ -288,9 +338,21 @@ def compile_node(n, nid, N):
             t, cfg = "text", {"match": text[:200]}
     elif k == "msg":
         t, cfg = "message", {"text": esc(text)}
+    elif k == "media":
+        t, cfg = "message", {"text": esc(text)}
+        m = n.get("media")
+        if isinstance(m, dict) and m.get("kind"):
+            cfg["media"] = m
     elif k == "menu":
         reply = n.get("kb") == "reply"
         cfg, nxt = ({"text": esc(text), "kb": "reply"} if reply else {"text": esc(text)}), {}
+        cols = n.get("cols")
+        try:
+            cols = int(cols)
+        except (TypeError, ValueError):
+            cols = 1
+        cols = max(1, min(4, cols))
+        flat = []
         for i, o in enumerate(raw_out):
             label, dest = outs[i]
             b = {"label": label or "گزینه"}
@@ -301,7 +363,11 @@ def compile_node(n, nid, N):
                 b["go"] = dest[0]
             if o.get("st") in engine.STYLES:
                 b["style"] = o["st"]
-            buttons.append([b])
+            flat.append(b)
+        if cols <= 1:
+            buttons = [[b] for b in flat]
+        else:
+            buttons = [flat[i:i + cols] for i in range(0, len(flat), cols)]
         t = "message"
     elif k == "ask":
         cfg = {"text": esc(text), "var": var or "answer", "kind": ANSWER.get(n.get("type") or "", "text")}
@@ -346,6 +412,11 @@ def compile_node(n, nid, N):
         t, cfg = "delay", {"seconds": int(sec) if isinstance(sec, int) and 1 <= sec <= 86400 else 1}
     elif k == "sub":
         t, cfg, nxt = "sub", {}, {"call": to(0)[0] if to(0) else None, "next": pack(to(1))}
+    elif k == "join":
+        cfg = {"target": str(n.get("target") or "").strip()[:200]}
+        if text:
+            cfg["text"] = esc(text)
+        t, cfg, nxt = "join", cfg, {"next": pack(to(0))}
     else:
         t, cfg = "notify", {"text": esc(text)}
     return {"id": nid, "type": t, "cfg": cfg, "next": {a: b for a, b in nxt.items() if b}, "buttons": buttons}
@@ -436,3 +507,27 @@ def register(app):
             return jsonify(api(uid, action, request.get_json(silent=True) or {}))
         except (ValueError, KeyError, TypeError, AttributeError):
             return jsonify(error="داده‌ی ارسالی نامعتبر است."), 400
+
+    @app.post("/api/upload")
+    def upload():
+        uid = user_id(request.headers.get("X-Init-Data", ""))
+        if not uid:
+            return jsonify(error="مینی‌اپ را از داخل ربات استودیو باز کنید."), 401
+        if (store.db.users.find_one({"_id": uid}) or {}).get("blocked"):
+            return jsonify(error="دسترسی ندارید."), 403
+        f = request.files.get("file")
+        if not f:
+            return jsonify(error="فایلی ارسال نشد."), 400
+        kind = _media_kind(f)
+        method = "send" + kind.capitalize()
+        try:
+            r = runtime.studio_bot.call(method, chat_id=uid, files={kind: (f.filename, f.stream, f.mimetype)}, caption="")
+        except Exception:
+            r = {"ok": False, "description": "خطا"}
+        if not r.get("ok"):
+            return jsonify(error="آپلود نشد: " + str(r.get("description"))), 400
+        obj = r["result"].get(kind)
+        obj = obj[-1] if isinstance(obj, list) else obj
+        if not obj or not obj.get("file_id"):
+            return jsonify(error="file_id دریافت نشد."), 400
+        return jsonify(ok=True, kind=kind, file_id=obj["file_id"])

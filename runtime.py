@@ -100,21 +100,38 @@ class LiveIO:
         """file_id هر ربات مخصوص خودش است؛ فایل یک بار از استودیو منتقل و کش می‌شود."""
         kind = media["kind"]
         method = "send" + kind.capitalize()
-        key = f"{self.pid}:{self.rec['bot_id']}:{media['file_id']}"
+        fid = media.get("file_id") or media.get("url")
+        cap_kw = {} if kind == "sticker" else {"caption": caption}
+        if isinstance(fid, str) and fid.startswith("http"):
+            return self.bot.call(method, **cap_kw, **{kind: fid}, **data)
+        key = f"{self.pid}:{self.rec['bot_id']}:{fid}"
         cached = store.db.media.find_one({"_id": key})
         if cached:
-            return self.bot.call(method, caption=caption, **{kind: cached["file_id"]}, **data)
-        got = studio_bot.download(media["file_id"])
+            return self.bot.call(method, **cap_kw, **{kind: cached["file_id"]}, **data)
+        got = studio_bot.download(fid)
         if not got:
             return {"ok": False, "description": "دریافت فایل ممکن نشد (سقف ۲۰ مگابایت)"}
         form = {k: (json.dumps(v) if isinstance(v, dict) else v) for k, v in data.items()}
-        r = self.bot.call(method, files={kind: got}, caption=caption, **form)
+        r = self.bot.call(method, files={kind: got}, **cap_kw, **form)
         if r.get("ok"):
             obj = r["result"].get(kind)
             obj = obj[-1] if isinstance(obj, list) else obj
             if obj:
                 store.db.media.update_one({"_id": key}, {"$set": {"file_id": obj["file_id"]}}, upsert=True)
         return r
+
+    def member(self, target):
+        target = str(target or "").strip()
+        if not target:
+            return False
+        try:
+            r = self.bot.call("getChatMember", chat_id=target, user_id=self.uid)
+        except Exception:
+            return False
+        if not r.get("ok"):
+            return False
+        status = (r.get("result") or {}).get("status")
+        return status not in ("left", "kicked")
 
     def notify(self, text):
         r = self.bot.call("sendMessage", chat_id=self.rec["owner"], text=text or "…", parse_mode="HTML")

@@ -16,7 +16,7 @@ def create_app(database=None, start=True):
         config.require()
     store.init(database)
     app = Flask(__name__)
-    app.config["MAX_CONTENT_LENGTH"] = 1_000_000
+    app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
     owner, started, guard = os.getpid(), set(), threading.Lock()
 
     @app.before_request
@@ -65,7 +65,8 @@ def create_app(database=None, start=True):
                                     allowed_updates=["message", "callback_query"])
         if not r.get("ok"):
             raise RuntimeError("setWebhook استودیو ناموفق بود: " + str(r.get("description")))
-        runtime.studio_bot.call("setMyCommands", commands=[{"command": "start", "description": "خانه"}])
+        runtime.studio_bot.call("setMyCommands", commands=[{"command": "start", "description": "خانه"},
+                                    {"command": "app", "description": "استودیوی تصویری"}])
         runtime.studio_bot.call("setChatMenuButton", menu_button={"type": "web_app", "text": "استودیو",
                                 "web_app": {"url": f"{config.BASE_URL}/app"}})
         info = runtime.studio_bot.call("getMe").get("result", {})

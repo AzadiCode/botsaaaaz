@@ -183,6 +183,31 @@ def step(node, state, gvars, io, stack):
             if render(case, state, gvars, escape=False).strip() == value:
                 return f"c{i}"
         return "next"
+    if t == "join":
+        target = str(c.get("target") or c.get("chat") or "").strip()
+        text = render(c.get("text") or "برای ادامه در کانال/گروه عضو شوید.", state, gvars)
+        try:
+            is_member = io.member(target)
+        except Exception:
+            is_member = False
+        if is_member:
+            io.note("عضویت تأیید شد")
+            return "next"
+        join_url = None
+        t0 = target.lstrip("@")
+        if target.startswith("@") and t0:
+            join_url = "https://t.me/" + t0
+        node["buttons"] = []
+        rows = []
+        if join_url:
+            rows.append([{"label": "عضویت", "url": join_url}])
+        rows.append([{"label": "عضو شدم", "go": node["id"]}])
+        node["buttons"] = rows
+        kb = keyboard(node, state, gvars)
+        # پاک‌کردن دکمه‌های موقت تا گراف ذخیره‌شده خراب نشود
+        node["buttons"] = []
+        io.send(node, text, kb)
+        return None
     if t == "sub":
         target = node.get("next", {}).get("call")
         if not target:
@@ -260,6 +285,10 @@ def handle(nodes, event, state, gvars, io):
     btn = event.get("button")
     if btn:
         nid, i, j = btn
+        if nid in nodes and nodes[nid].get("type") == "join":
+            state["wait"] = None
+            run(nodes, nid, state, gvars, io)
+            return True
         try:
             target = nodes[nid]["buttons"][i][j]["go"]
         except (KeyError, IndexError):

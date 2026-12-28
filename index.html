@@ -106,41 +106,110 @@ body.pg>header{display:none}body.pg{grid-template-rows:minmax(0,1fr)}
 .seg button.on{background:#1a2132;color:var(--t);border-color:#5b8cff88;box-shadow:0 0 0 2px #5b8cff1c}
 .hint{margin-top:7px;font-size:10px;line-height:1.8;color:var(--m)}
 @media(max-width:420px){.st{grid-template-columns:repeat(2,1fr)}#pg .pgw{padding:9px 8px 84px}}
+/* richer block panel, output editor, tree view */
+.ob{border:1px solid var(--l);border-radius:10px;padding:5px;margin:4px 0;background:#0b0f19}
+.ob .row{margin:0 0 3px}.ob .row:last-child{margin:0}
+.ob input,.ob select{min-width:0;flex:1}.ob .row button{flex:none;padding:2px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.chips button{font-size:10px;padding:1px 7px}
+.acts{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 8px}.acts h3{margin:0}
+details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}details.advd summary{cursor:pointer;color:var(--m);font-size:11px;user-select:none;margin-bottom:4px}
+.tg2{border:1px solid var(--l);border-radius:10px;padding:3px;margin-bottom:6px;background:#0f142066}
+.tn{display:flex;align-items:center;gap:6px;width:100%;border:0;border-radius:8px;padding:4px 6px;margin:1px 0;text-align:right;font-size:11px;color:var(--t);line-height:1.6}
+.tn:hover{background:var(--s2)}
+.tn .ic{width:22px;height:22px;border-radius:7px}.tn .ic svg{width:12px;height:12px}
+.tn b{font-weight:500}.tn em{font-style:normal;color:var(--m);font-size:9.5px;margin-right:auto}
+.tn.loop{opacity:.55}
 </style>
 <header><div id="brand"><b>نیلوفر</b><span>ربات ثبت‌نام آکادمی (پیش‌نویس)</span></div><button id="chk" class="hb" onclick="sel=null;draw();panel();sheet('ins')" aria-label="بررسی ربات"></button><button class="hb" onclick="openTest()"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>تست</button><button class="hb go" onclick="srvPublish()">انتشار</button><details id="more"><summary class="hb" aria-label="بیشتر"><svg class="i" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></summary><div onclick="this.parentNode.open=false"><button onclick="srvMenu()"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01"/></svg>ربات‌ها و توکن</button><button onclick="template('shop')"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg>قالب فروشگاه</button><button onclick="template('book')"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4"/></svg>قالب نوبت‌دهی</button><hr><button onclick="$('#file').click()"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 20h14"/></svg>ورود فایل</button><button onclick="save()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>خروجی فایل</button></div></details><input id="file" type="file" accept=".json" hidden onchange="load(this)"></header>
 <aside id="lib"></aside><main id="cv"><nav id="tabs" role="tablist"><button class="tb on" data-t="ed" onclick="setTab('ed')" aria-label="ادیتور"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-3-3L5 17zM14 6l4 4"/></svg><i>ادیتور</i></button><button class="tb" data-t="dash" onclick="setTab('dash')" aria-label="داشبورد"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg><i>داشبورد</i></button><button class="tb" data-t="set" onclick="setTab('set')" aria-label="تنظیمات"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg><i>تنظیمات</i></button></nav><section id="pg" hidden></section><div id="w"></div><svg id="map"></svg><div id="pop"></div><div id="tg"><button id="tgx" onclick="stop()" aria-label="بستن">✕</button><div id="chat"></div><div id="vars"></div><div id="cmds"></div><div class="row"><button class="send" onclick="say()">ارسال</button><input id="say" placeholder="دستور یا پیام…" autocomplete="off" dir="auto" onkeydown="if(event.key=='Enter')say()"></div></div><button id="libbtn" onclick="toggleLib()" title="بلوک‌ها" aria-label="بلوک‌ها"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></button><div class="tools"><button onclick="zoom(1.2)" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button onclick="zoom(.83)" title="کوچک‌نمایی" aria-label="کوچک‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button onclick="fit()" title="نمایش کل" aria-label="نمایش کل"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button onclick="arrange();commit()" title="مرتب‌کردن" aria-label="مرتب‌کردن"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3"/></svg></button><button onclick="hist(-1)" title="واگرد" aria-label="واگرد"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button onclick="hist(1)" title="ازنو" aria-label="ازنو"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button></div></main><aside id="ins"></aside>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const ico=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-const T={start:['دستور','#35e0a1','M7 4l13 8-13 8z','محرک'],msg:['ارسال پیام','#5b8cff','M4 5h16v11H9l-5 4z','گفتگو'],menu:['منوی دکمه‌ای','#a77bff','M4 6h16M4 12h16M4 18h16','گفتگو'],ask:['پرسیدن سؤال','#37c6f4','M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01','گفتگو'],cond:['شرط','#ffb347','M12 3l9 9-9 9-9-9z','منطق'],save:['ذخیره اطلاعات','#2fd4b5','M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0','داده'],api:['درخواست API','#f7d154','M8 8l-4 4 4 4M16 8l4 4-4 4','عملیات'],note:['اعلان به مدیر','#ff6fae','M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4','عملیات']};
+const T={start:['دستور','#35e0a1','M7 4l13 8-13 8z','محرک'],msg:['پیام','#5b8cff','M4 5h16v11H9l-5 4z','گفتگو'],menu:['منوی دکمه‌ای','#a77bff','M4 6h16M4 12h16M4 18h16','گفتگو'],ask:['پرسش','#37c6f4','M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01','گفتگو'],cond:['شرط','#ffb347','M12 3l9 9-9 9-9-9z','منطق'],branch:['انشعاب','#ff9d5c','M6 5v14M6 12h5c3 0 3-6 6-6h3M6 12h5c3 0 3 6 6 6h3','منطق'],set:['متغیر','#7bd88f','M6 6l6 6-6 6M14 7h4M14 17h4','منطق'],save:['ذخیره داده','#2fd4b5','M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0','داده'],load:['خواندن داده','#5ac8fa','M4 7h6l2 2h8v10H4z','داده'],erase:['حذف داده','#ff6b81','M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12','داده'],api:['درخواست API','#f7d154','M8 8l-4 4 4 4M16 8l4 4-4 4','عملیات'],delay:['مکث','#94a3c4','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z','عملیات'],note:['اعلان به مدیر','#ff6fae','M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4','عملیات'],sub:['زیرمسیر','#c792ff','M5 5h8v5H5zM5 14h8v5H5zM13 7h4v10h-4','عملیات']};
+const SN={start:'شروع',msg:'پیام',menu:'منو',ask:'سؤال',cond:'شرط',branch:'انشعاب',set:'متغیر',save:'ذخیره',load:'خواندن',erase:'حذف',api:'API',delay:'مکث',note:'اعلان',sub:'زیرمسیر'};
+const STY=[['','بدون رنگ'],['success','سبز'],['primary','آبی'],['danger','قرمز']];
 let N={},seq=0,sel=null,V={x:0,y:0,z:1},cur=null,log=[],tab='set',hot=[];
-function mk(k,x,y,text,btns){const id='n'+ ++seq;N[id]={id,k,x,y,text,out:(btns||(k=='cond'?['بله','خیر']:k=='menu'?['گزینه ۱','گزینه ۲']:[''])).map(t=>({t,to:null}))};return N[id]}
-const a=mk('start',0,190,'/start'),b=mk('msg',290,190,'سلام! به آکادمی نیلوفر خوش آمدید 🌱'),c=mk('menu',580,180,'چه کاری برایتان انجام دهم؟',['ثبت‌نام دوره','پشتیبانی']),d=mk('ask',880,60,'نام و نام خانوادگی؟'),e=mk('save',1170,60,'ثبت در فهرست کاربران'),f=mk('msg',1460,60,'ثبت‌نام شما انجام شد ✅'),g=mk('ask',880,330,'سؤالتان را بنویسید'),h=mk('note',1170,330,'پیام پشتیبانی تازه رسید');
-d.v='name';e.v='name';f.text='ممنون {name}! ثبت‌نام انجام شد ✅';
+const DEF={start:[''],msg:[''],menu:['گزینه ۱','گزینه ۲'],ask:[''],cond:['بله','خیر'],branch:['حالت ۱','بقیه'],set:[''],save:[''],load:['پیدا شد','خالی بود'],erase:[''],api:['موفق','ناموفق'],delay:[''],note:[''],sub:['زیرمسیر','بعد از آن']};
+function mk(k,x,y,text,btns){const id='n'+ ++seq;N[id]={id,k,x,y,text:text||'',out:(btns||DEF[k]||['']).map(t=>({t,to:null}))};return N[id]}
+const a=mk('start',0,190,'/start'),b=mk('msg',290,190,'سلام! به آکادمی نیلوفر خوش آمدید 🌱'),c=mk('menu',580,180,'چه کاری برایتان انجام دهم؟',['ثبت‌نام دوره','پشتیبانی']),d=mk('ask',880,60,'نام و نام خانوادگی؟'),e=mk('save',1170,60,'members'),f=mk('msg',1460,60,'ثبت‌نام شما انجام شد ✅'),g=mk('ask',880,330,'سؤالتان را بنویسید'),h=mk('note',1170,330,'پیام پشتیبانی تازه رسید');
+d.v='name';e.fields='نام={name}';f.text='ممنون {name}! ثبت‌نام انجام شد ✅';
 [[a,b],[b,c],[c,d],[d,e],[e,f],[g,h]].forEach(([p,q])=>p.out[0].to=q.id);c.out[1].to=g.id;
 const W=188,hgt=n=>66+(n.out.length>1?n.out.length*26:0),py=(n,i)=>n.out.length>1?n.y+65+i*26+13:n.y+33;
 const curve=(x,y,X,Y)=>{const k=Math.max(45,Math.abs(X-x)/2);return `M${x} ${y}C${x-k} ${y} ${X+k} ${Y} ${X} ${Y}`};
-function draw(){let E='',H='';for(const n of Object.values(N)){const[t,col]=T[n.k],many=n.out.length>1;n.out.forEach((o,x)=>{const q=N[o.to];if(q){const p=curve(n.x,py(n,x),q.x+W,q.y+33);E+=`<path class="h" data-e="${n.id}:${x}" d="${p}"/><path class="e ${hot.includes(n.id)&&hot.includes(q.id)?'live':''}" d="${p}"/>`}});
-H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(T[n.k][2])}</span><div><b>${t}</b><div class="tx" dir="auto">${esc(n.text)}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
+const tinfo=n=>T[n.k]||[n.title||'بلوک','#8ea0c0','M12 8v8M8 12h8',''];
+const OPS={set:'=',add:'+',sub:'−',mul:'×',append:'+='};
+const cRules=n=>n.rules!==undefined&&n.rules!==null?n.rules:(n.v?n.v+' = '+(n.r||''):(n.text||''));
+const saveFields=n=>n.fields!==undefined&&n.fields!==null?n.fields:(n.v?n.v+'={'+n.v+'}':'');
+function txt(n){const k=n.k;if(k=='set')return (n.v||'?')+' '+(OPS[n.op||'set']||'=')+' '+(n.text||'');if(k=='branch')return 'روی متغیر '+(n.v||'?');if(k=='sub')return 'اجرای یک زیرمسیر';if(k=='load')return (n.text||'records')+' → '+(n.v||'?');if(k=='save'||k=='erase')return n.text||'records';if(k=='cond')return cRules(n);return n.text||n.title||''}
+const NEWTXT={start:'/help',msg:'متن پیام',menu:'یک گزینه را انتخاب کنید',ask:'سؤال خود را بنویسید',cond:'',branch:'',set:'',save:'records',load:'records',erase:'records',api:'https://example.com',delay:'5',note:'اعلان تازه',sub:''};
+const backIdx=n=>n.k=='sub'?1:n.k=='branch'?n.out.length-1:0;
+function draw(){let E='',H='';for(const n of Object.values(N)){const ti=tinfo(n),t=n.title||ti[0],col=ti[1],many=n.out.length>1;n.out.forEach((o,x)=>{const q=N[o.to];if(q){const p=curve(n.x,py(n,x),q.x+W,q.y+33);E+=`<path class="h" data-e="${n.id}:${x}" d="${p}"/><path class="e ${hot.includes(n.id)&&hot.includes(q.id)?'live':''}" d="${p}"/>`}});
+H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(ti[2])}</span><div><b>${esc(t)}</b><div class="tx" dir="auto">${esc(txt(n))}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
 $('#w').innerHTML=`<svg>${E}<path id="tmp" class="e"/></svg>`+H;view();mark()}
-function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;$('#cv').style.backgroundPosition=`${V.x}px ${V.y}px,${V.x}px ${V.y}px,0 0,0 0,0 0,0 0`;const r=$('#cv').getBoundingClientRect(),all=Object.values(N),xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=all.map(n=>`<rect x="${n.x}" y="${n.y}" width="188" height="${hgt(n)}" rx="12" fill="${T[n.k][1]}"/>`).join('')+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`}
+function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;$('#cv').style.backgroundPosition=`${V.x}px ${V.y}px,${V.x}px ${V.y}px,0 0,0 0,0 0,0 0`;const r=$('#cv').getBoundingClientRect(),all=Object.values(N),xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=all.map(n=>`<rect x="${n.x}" y="${n.y}" width="188" height="${hgt(n)}" rx="12" fill="${tinfo(n)[1]}"/>`).join('')+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`}
 function zoom(f,cx=$('#cv').clientWidth/2,cy=$('#cv').clientHeight/2){const z=Math.min(1.6,Math.max(.3,V.z*f));f=z/V.z;V={x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f,z};view()}
 function fit(){const r=$('#cv').getBoundingClientRect(),all=Object.values(N),x=Math.min(...all.map(n=>n.x)),y=Math.min(...all.map(n=>n.y)),w=Math.max(...all.map(n=>n.x+W))-x,hh=Math.max(...all.map(n=>n.y+hgt(n)))-y;const pad=r.width<600?14:40,z=Math.max(.3,Math.min(1.1,(r.width-pad*2)/w,(r.height-120)/hh));V={z,x:(r.width-w*z)/2-x*z,y:(r.height-hh*z)/2-y*z};view()}
-function panel(){const n=N[sel],I=issues();let h='<button class="mob" onclick="sheet()">بستن</button>';
-if(!n){h+='<h3>بررسی ربات</h3>'+(I.length?I.map(([id,m])=>`<button class="li" onclick="focusNode('${id}')">⚠ ${T[N[id].k][0]}: ${m}</button>`).join(''):'<p>مشکلی پیدا نشد ✅</p>')+'<p style="margin-top:20px;color:var(--m)">برای افزودن بلوک وسط مسیر یا حذف اتصال، روی خط بزنید.</p>'}else{
-h+=`<div class="row" style="--c:${T[n.k][1]};align-items:center"><span class="ic">${ico(T[n.k][2])}</span><b>${T[n.k][0]}</b></div>`+I.filter(x=>x[0]==sel).map(x=>`<p style="color:#ffb347">⚠ ${x[1]}</p>`).join('');
-const field=(l,k,p='')=>`<label>${l}<input value="${esc(n[k]||'')}" placeholder="${p}" oninput="N[sel].${k}=this.value;draw()"></label>`;
-h+=`<label>${n.k=='api'?'نشانی درخواست':'متن'}<textarea id="txt" oninput="N[sel].text=this.value;draw()">${esc(n.text)}</textarea></label><div class="row" style="flex-wrap:wrap">${vars().map(v=>`<button class="chip" onclick="N[sel].text+=' {${v}}';draw();panel()">{${v}}</button>`).join('')}</div>`;
-if(['ask','save','api','cond'].includes(n.k))h+=field(n.k=='cond'?'متغیر مورد بررسی':n.k=='save'?'کدام متغیر ذخیره شود؟':'نام متغیر برای پاسخ','v','name');
-if(n.k=='cond')h+=field('برابر باشد با','r');
-if(n.k=='ask')h+=`<label>نوع پاسخ<select onchange="N[sel].type=this.value">${[['','متن آزاد'],['num','عدد'],['tel','شماره موبایل'],['mail','ایمیل']].map(([v,t])=>`<option value="${v}" ${(n.type||'')==v?'selected':''}>${t}</option>`).join('')}</select></label>`;
-if(n.k=='menu')h+='<h3>دکمه‌ها</h3>'+n.out.map((o,i)=>`<div class="row"><input aria-label="دکمه" value="${esc(o.t)}" oninput="N[sel].out[${i}].t=this.value;draw()"><button onclick="N[sel].out.splice(${i},1);draw();panel()">✕</button></div>`).join('')+'<button onclick="N[sel].out.push({t:\'گزینه تازه\',to:null});draw();panel()">＋ دکمه</button>';
-if(n.id!=a.id)h+='<div class="row" style="margin-top:14px"><button onclick="dup()">تکثیر</button><button onclick="del()" style="color:#ff6b81">حذف</button></div>'}$('#ins').innerHTML=h}
+function setF(k,v,re){const n=N[sel];if(!n)return;n[k]=v;if(n.k=='branch')n.text=n.v||'';draw();if(re)panel()}
+function setO(i,k,v){const n=N[sel];if(!n||!n.out[i])return;n.out[i][k]=v;draw()}
+function addChip(k,v){const n=N[sel];if(!n)return;const cur=n[k]??'';const add=k=='rules'?(cur?'\n':'')+v+' = {'+v+'}':(cur&&!/[\s(\[{]$/.test(cur)?' ':'')+'{'+v+'}';setF(k,cur+add,1)}
+function addOut(){const n=N[sel];if(!n||n.out.length>=20)return;n.out.push({t:'گزینه تازه',to:null});draw();panel()}
+function addCase(){const n=N[sel];if(!n||n.out.length>=9)return;n.out.splice(n.out.length-1,0,{t:'مقدار '+n.out.length,to:null});draw();panel()}
+function rmOut(i){const n=N[sel];if(!n)return;if(n.k=='branch'&&i>=n.out.length-1)return;if(n.k=='menu'&&n.out.length<=1)return;n.out.splice(i,1);draw();panel()}
+function pickNode(id){sel=id;sheet();focusNode(id)}
+function panel(){
+const n=N[sel],I=issues();let h='<button class="mob" onclick="sheet()">بستن</button>';
+if(!n){h+='<div class="acts"><h3>بررسی ربات</h3><button onclick="treeView()">🌳 درخت ربات</button></div>'+(I.length?I.map(([id,m])=>`<button class="li" onclick="focusNode('${id}')">⚠ ${esc(tinfo(N[id])[0])}: ${esc(m)}</button>`).join(''):'<p>مشکلی پیدا نشد ✅</p>')+'<p style="margin-top:16px;color:var(--m)">برای افزودن بلوک وسط مسیر یا حذف اتصال، روی خط بزنید. هر بلوک می‌تواند چند ورودی داشته باشد.</p>';$('#ins').innerHTML=h;return}
+const ti=tinfo(n);
+h+=`<div class="row" style="--c:${ti[1]};align-items:center"><span class="ic">${ico(ti[2])}</span><b>${esc(n.title||ti[0])}</b></div>`+I.filter(x=>x[0]==sel).map(x=>`<p style="color:#ffb347">⚠ ${esc(x[1])}</p>`).join('');
+h+=pForm(n);
+const inc=Object.values(N).filter(q=>q.id!=n.id&&q.out.some(o=>o.to==n.id));
+if(n.k!='start')h+='<p class="hint">ورودی‌ها: '+(inc.length?inc.map(q=>`<button class="chip" onclick="focusNode('${q.id}')">${esc(tinfo(q)[0])} ${q.id.slice(1)}</button>`).join(' '):'هیچ‌جا وصل نیست')+'</p>';
+if(n.k=='adv')h+='<p class="hint">این بلوک در چت ساخته شده است؛ متن و تنظیماتش از همان‌جا عوض می‌شود. اینجا فقط جای آن و اتصال‌هایش تغییر می‌کند.</p>';
+if(n.id!=a.id)h+='<div class="row" style="margin-top:14px">'+(n.k!='adv'?'<button onclick="dup()">تکثیر</button>':'')+'<button onclick="del()" style="color:#ff6b81">حذف</button></div>';
+$('#ins').innerHTML=h}
+function pForm(n){
+const f=(l,k,p='',dir='')=>`<label>${l}<input value="${esc(n[k]??'')}" placeholder="${p}" ${dir?'dir="'+dir+'"':''} oninput="setF('${k}',this.value)"></label>`;
+const ta=(l,k,p='',val)=>{const v=val===undefined?(n[k]??''):val;return `<label>${l}<textarea placeholder="${p}" oninput="setF('${k}',this.value)">${esc(v)}</textarea></label>`};
+const selF=(l,k,opts)=>`<label>${l}<select onchange="setF('${k}',this.value)">${opts.map(([v,t])=>`<option value="${v}" ${(n[k]??'')==v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+const seg=(k,opts)=>`<div class="seg">${opts.map(([v,t])=>`<button class="${(n[k]??opts[0][0])==v?'on':''}" onclick="setF('${k}','${v}',1)">${t}</button>`).join('')}</div>`;
+const chips=k=>`<div class="chips">${vars().map(v=>`<button onclick="addChip('${k}','${v}')">{${v}}</button>`).join('')}</div>`;
+const k=n.k;
+if(k=='start')return ta('دستور یا متن شروع','text','مثل /start یا سلام')+'<p class="hint">اگر با «/» شروع شود دستور است؛ وگرنه وقتی کاربر دقیقاً همین متن را بفرستد اجرا می‌شود.</p>';
+if(k=='msg')return ta('متن پیام','text','متن پیام')+chips('text');
+if(k=='menu'){const rep=n.kb=='reply';
+return ta('متن پیام','text','متن پیام')+chips('text')+'<label>نوع کیبورد</label>'+seg('kb',[['inline','زیر پیام'],['reply','پایین صفحه']])+'<h3>دکمه‌ها ('+n.out.length+')</h3>'+n.out.map((o,i)=>`<div class="ob"><div class="row"><input aria-label="متن دکمه" placeholder="متن دکمه" value="${esc(o.t)}" oninput="setO(${i},'t',this.value)"><button title="حذف دکمه" onclick="rmOut(${i})">✕</button></div><div class="row">${rep?'':`<input aria-label="لینک" placeholder="لینک https (اختیاری)" dir="ltr" value="${esc(o.u||'')}" oninput="setO(${i},'u',this.value)">`}<select aria-label="رنگ دکمه" onchange="setO(${i},'st',this.value)">${STY.map(([v,t])=>`<option value="${v}" ${(o.st||'')==v?'selected':''}>${t}</option>`).join('')}</select></div></div>`).join('')+'<button onclick="addOut()"'+(n.out.length>=20?' disabled':'')+'>＋ دکمه</button>'}
+if(k=='ask')return ta('متن سؤال','text','سؤال')+chips('text')+f('نام متغیر','v','مثل name','ltr')+selF('نوع پاسخ','type',[['','متن آزاد'],['num','عدد'],['tel','شماره موبایل'],['mail','ایمیل'],['photo','عکس']])+f('پیام پاسخ نادرست (اختیاری)','retry','متن یادآوری');
+if(k=='cond')return `<label>شرط‌ها (هر خط یکی)<textarea placeholder="مثال: age >= 18" oninput="setF('rules',this.value)">${esc(cRules(n))}</textarea></label>`+chips('rules')+'<p class="hint">عملگرها: = != &gt; &lt; &gt;= &lt;= contains empty filled. خروجی «بله» وقتی شرط برقرار باشد و «خیر» وقتی نباشد.</p><label>ترکیب شرط‌ها</label>'+seg('mode',[['all','همه برقرار'],['any','یکی کافی']]);
+if(k=='branch')return f('نام متغیر','v','مثل status','ltr')+'<p class="hint">مقدار متغیر با هر حالت مقایسه می‌شود و به اولین حالت برابر می‌رود. اگر هیچ‌کدام نخورد به خروجی «بقیه» می‌رود.</p><h3>حالت‌ها ('+Math.max(0,n.out.length-1)+')</h3>'+n.out.slice(0,-1).map((o,i)=>`<div class="row"><input aria-label="مقدار حالت" placeholder="مقدار" value="${esc(o.t)}" oninput="setO(${i},'t',this.value)"><button title="حذف حالت" onclick="rmOut(${i})">✕</button></div>`).join('')+'<button onclick="addCase()"'+(n.out.length>=9?' disabled':'')+'>＋ حالت</button>'+(n.out.length?'<p class="hint">خروجی آخر «بقیه» است.</p>':'');
+if(k=='set')return f('نام متغیر','v','مثل score','ltr')+'<label>عملیات</label>'+seg('op',[['set','='],['add','+'],['sub','−'],['mul','×'],['append','چسباندن']])+ta('مقدار','text','مقدار یا {متغیر}')+chips('text');
+if(k=='save')return f('نام مجموعه','text','مثل members','ltr')+ta('فیلدها (هر خط: نام=مقدار)','fields','نام={name}',saveFields(n))+'<p class="hint">مثال: نام={name}</p>'+chips('fields');
+if(k=='load')return f('نام مجموعه','text','مثل members','ltr')+f('نام متغیر خروجی','v','مثل list','ltr')+'<label>کدام رکوردها</label>'+seg('scope',[['mine','فقط همین کاربر'],['all','همه‌ی کاربران']])+'<p class="hint">متن فهرست در متغیر می‌رود. اگر خالی بود مسیر «خالی بود» اجرا می‌شود.</p>';
+if(k=='erase')return f('نام مجموعه','text','مثل members','ltr')+'<p class="hint">رکوردهای همین کاربر از مجموعه پاک می‌شود.</p>';
+if(k=='api')return f('نشانی https','text','https://...','ltr')+f('نام متغیر پاسخ','v','مثل result','ltr')+'<label>روش</label>'+seg('method',[['GET','GET'],['POST','POST']])+'<details class="advd"><summary>تنظیمات پیشرفته</summary>'+ta('بدنه‌ی JSON','body','{"key":"{value}"}')+chips('body')+ta('سرآیندها (هر خط: نام=مقدار)','headers','Authorization=Bearer ...')+f('مسیر در JSON','path','مثل data.price','ltr')+'</details>';
+if(k=='delay')return f('مدت (ثانیه، ۱ تا ۸۶۴۰۰)','text','5','ltr');
+if(k=='note')return ta('متن خبر برای مدیر','text','متن خبر')+chips('text');
+if(k=='sub')return '<p class="hint">مسیر «زیرمسیر» اجرا می‌شود و بعد ادامه از «بعد از آن» می‌رود.</p>';
+return ''}
+function treeView(){
+let h='<button class="mob" onclick="sheet()">بستن</button><div class="acts"><h3>🌳 ساختار درختی ربات</h3><button onclick="panel()">بررسی</button></div>';
+const seenAll=new Set();
+const walk=(id,depth,seen,port)=>{const n=N[id];if(!n||depth>16)return '';const ti=tinfo(n);
+ if(seen.has(id))return `<div class="tn loop" style="padding-right:${depth*12+10}px">↺ ${esc(n.title||ti[0])} ${n.id.slice(1)}</div>`;
+ seenAll.add(id);const s2=new Set(seen);s2.add(id);
+ let out=`<button class="tn" style="padding-right:${depth*12+10}px" onclick="pickNode('${id}')"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><b>${esc(n.title||ti[0])}</b>${port?`<em>${esc(port)}</em>`:''}</button>`;
+ for(const o of n.out){if(N[o.to])out+=walk(o.to,depth+1,s2,o.t||'')}
+ return out};
+for(const s of Object.values(N).filter(n=>n.k=='start'))h+=`<div class="tg2">${walk(s.id,0,new Set(),'')}</div>`;
+const loose=Object.values(N).filter(n=>!seenAll.has(n.id));
+if(loose.length){let rest='';for(const n of loose)rest+=walk(n.id,0,new Set(),'');h+='<h3>بلوک‌های جدا از شروع</h3><div class="tg2">'+rest+'</div>'}
+if(!Object.keys(N).length)h+='<p class="hint">هنوز بلوکی نیست.</p>';
+$('#ins').innerHTML=h}
 function sheet(id){const o=id=='ins';$('#ins').classList.toggle('open',o);document.body.classList.toggle('side',o);if(o)document.body.classList.remove('lib');requestAnimationFrame(()=>{const n=N[sel];if(o&&n&&innerWidth<821){V.x=$('#cv').clientWidth/2-(n.x+94)*V.z;V.y=$('#cv').clientHeight*.22-(n.y+33)*V.z}view()})}
 function toggleLib(){if(TAB!='ed')return;const open=!document.body.classList.contains('lib');if(open)sheet();document.body.classList.toggle('lib',open)}
-function add(k){const s=N[sel],r=$('#cv').getBoundingClientRect(),i=s?s.out.findIndex(o=>!o.to):-1;const n=mk(k,i<0?(r.width/2-V.x)/V.z-94:s.x-240,i<0?(r.height/2-V.y)/V.z-33:s.y+i*140,k=='start'?'/help':k=='cond'?'آیا کاربر عضو است؟':'متن خود را بنویسید');while(Object.values(N).some(q=>q!=n&&Math.abs(q.x-n.x)<210&&Math.abs(q.y-n.y)<130))n.y+=140;if(i>=0)s.out[i].to=n.id;sel=n.id;tab='set';document.body.classList.remove('lib');sheet();draw();panel();if(i>=0&&(n.x+188)*V.z+V.x>r.width)fit()}
+function add(k){const s=N[sel],r=$('#cv').getBoundingClientRect();let i=-1;if(s&&s.k!='adv'){const ord=s.k=='branch'?s.out.map((_,x)=>s.out.length-1-x):s.out.map((_,x)=>x);for(const x of ord)if(!s.out[x].to){i=x;break}}
+const n=mk(k,i<0?(r.width/2-V.x)/V.z-94:s.x-240,i<0?(r.height/2-V.y)/V.z-33:s.y+i*140,NEWTXT[k]??'');while(Object.values(N).some(q=>q!=n&&Math.abs(q.x-n.x)<210&&Math.abs(q.y-n.y)<130))n.y+=140;if(i>=0)s.out[i].to=n.id;sel=n.id;tab='set';document.body.classList.remove('lib');sheet();draw();panel();if(i>=0&&(n.x+188)*V.z+V.x>r.width)fit()}
 function del(){delete N[sel];Object.values(N).forEach(n=>n.out.forEach(o=>{if(o.to==sel)o.to=null}));sel=null;sheet();draw();panel()}
-function dup(){const s=N[sel],n=mk(s.k,s.x+40,s.y+130,s.text,s.out.map(o=>o.t));sel=n.id;draw();panel()}
+function dup(){const s=N[sel];if(!s||s.k=='adv')return;const id='n'+ ++seq,q={...JSON.parse(JSON.stringify(s)),id,x:s.x+40,y:s.y+130,out:s.out.map(o=>({...JSON.parse(JSON.stringify(o)),to:null}))};delete q.src;N[id]=q;sel=id;draw();panel()}
 $('#lib').innerHTML='<div class="lh"><b>بلوک‌ها</b><button onclick="toggleLib()" aria-label="بستن">✕</button></div><div class="lg">'+Object.entries(T).map(([k,v])=>`<button class="li" data-k="${k}" style="--c:${v[1]}"><span class="ic">${ico(v[2])}</span>${v[0]}</button>`).join('')+'</div>';
 let drag=null,dragged=false;
 $('#lib').addEventListener('pointerdown',e=>{const b=e.target.closest('.li');dragged=false;if(b)drag={b,x:e.clientX,y:e.clientY}});
@@ -152,7 +221,21 @@ document.addEventListener('keydown',e=>{if(e.key=='Tab'&&!e.target.matches('inpu
 function chat(){const c=$('#chat'),n=N[cur];c.innerHTML=(log.length?'':'<p style="margin:auto;color:var(--m)">/start را بنویسید و ارسال کنید</p>')+log.map(([me,t])=>`<div class="m ${me?'me':''}">${esc(t)}</div>`).join('')+(waiting&&n?.k=='menu'?n.out.map((o,i)=>`<button onclick="pick(${i})">${esc(o.t)}</button>`).join(''):'');c.scrollTop=1e5;$('#vars').textContent=Object.entries(val).map(([k,v])=>k+': '+v).join(' | ');cmds()}
 function cmds(){const C=Object.values(N).filter(n=>n.k=='start'&&n.text.trim());$('#cmds').innerHTML=C.map(n=>{const c=n.text.trim();return `<button data-c="${esc(c)}" onclick="quick(this.dataset.c)">${esc(c)}</button>`}).join('')}
 function quick(c){$('#say').value=c;say()}
-async function step(id){const me=++runId;let k=0;waiting=false;while(N[id]&&k++<30){const n=N[id];cur=id;hot.push(id);draw();chat();follow(n);if(!await wait(me))return;if(['msg','ask','menu'].includes(n.k))log.push([0,fill(n.text)]);if(n.k=='api'&&n.v)val[n.v]='داده نمونه';if(n.k=='ask'||n.k=='menu'){waiting=true;chat();return}done.add(id);chat();const i=n.k=='cond'&&(val[n.v]||'')!=(n.r||'')?1:0;await pulse(n,i,me);if(me!=runId)return;id=n.out[i]?.to}cur=null;draw();chat()}
+async function step(id){const me=++runId;let k=0;waiting=false;const ret=[];while((N[id]||ret.length)&&k++<40){if(!N[id]){id=ret.pop();continue}const n=N[id];cur=id;hot.push(id);draw();chat();follow(n);if(!await wait(me))return;
+ if(['msg','ask','menu'].includes(n.k))log.push([0,fill(n.text)]);if(n.k=='note')log.push([0,'🔔 '+fill(n.text)]);
+ if(n.k=='ask'||n.k=='menu'){waiting=true;chat();return}
+ let i=0;
+ if(n.k=='api'&&n.v)val[n.v]='داده نمونه';
+ if(n.k=='load'&&n.v)val[n.v]='داده نمونه';
+ if(n.k=='set'){const old=val[n.v],v=fill(n.text),op=n.op||'set';if(['add','sub','mul'].includes(op)){const a=NUM(old)??0,b=NUM(v)??0;val[n.v]=String(op=='add'?a+b:op=='sub'?a-b:a*b)}else if(op=='append')val[n.v]=String(old??'')+v;else val[n.v]=v;log.push([0,(n.v||'?')+' '+(OPS[op]||'=')+' '+val[n.v]])}
+ if(n.k=='cond')i=condOk(n)?0:1;
+ if(n.k=='branch'){const v=String(val[n.v]??'').trim(),cs=n.out.slice(0,-1),j=cs.findIndex(o=>String(o.t||'').trim()===v);i=j>=0?j:n.out.length-1}
+ if(n.k=='delay')log.push([0,'⏳ مکث '+n.text+' ثانیه']);
+ if(n.k=='save')log.push([0,'💾 ذخیره در '+(n.text||'records')]);
+ if(n.k=='erase')log.push([0,'🗑 حذف از '+(n.text||'records')]);
+ if(n.k=='sub'&&n.out[1]?.to)ret.push(n.out[1].to);
+ done.add(id);chat();await pulse(n,i,me);if(me!=runId)return;id=n.out[i]?.to}
+cur=null;hot=[];draw();chat()}
 function openTest(){if(TAB!='ed')setTab('ed');runId++;cur=null;waiting=false;log=[];hot=[];val={};done=new Set();sheet();$('#tg').classList.add('open');draw();chat()}
 function run(id){hot=[];done=new Set();val={};step(id)}
 function pick(i){if(!waiting)return;const n=N[cur],o=n.out[i];log.push([1,o.t]);go(n,i)}
@@ -166,27 +249,47 @@ cv.onpointerup=cv.onpointercancel=e=>{if(!P.delete(e.pointerId))return;const d=D
 cv.onwheel=e=>{if(e.target.closest('#tg,#pop,#pg'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||(!e.deltaX&&Math.abs(e.deltaY)>=50))zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top);else{V.x-=e.deltaX;V.y-=e.deltaY;view()}};
 addEventListener('resize',view);
 let val={},H=[],hi=-1;
-const vars=()=>[...new Set(Object.values(N).map(n=>n.k!='cond'&&n.v).filter(Boolean))];
-const fill=t=>t.replace(/\{(\w+)\}/g,(m,k)=>val[k]??m);
-function issues(){const seen=new Set(),q=Object.values(N).filter(n=>n.k=='start').map(n=>n.id),r=[];while(q.length){const id=q.pop();if(N[id]&&!seen.has(id)){seen.add(id);N[id].out.forEach(o=>q.push(o.to))}}for(const n of Object.values(N)){if(!seen.has(n.id))r.push([n.id,'از شروع به آن راهی نیست']);if(!n.text.trim())r.push([n.id,'متن خالی است']);if(n.k=='menu'&&n.out.some(o=>!o.to))r.push([n.id,'دکمه بدون مقصد دارد']);if(n.k=='cond'&&(!n.v||n.out.some(o=>!o.to)))r.push([n.id,'شرط کامل نیست'])}return r}
+const SVARS=['first_name','user_id','start_arg'];
+const vars=()=>[...new Set([...SVARS,...Object.values(N).filter(n=>['ask','api','load','set','branch'].includes(n.k)&&n.v).map(n=>n.v)])];
+const fill=t=>String(t??'').replace(/\{((?:g\.)?[^\W\d]\w{0,30})\}/g,(m,k)=>val[k]??m);
+const DIG=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const NUM=v=>{const t=DIG(v).replace(/,/g,'').trim();if(t==='')return null;const x=Number(t);return isFinite(x)&&Math.abs(x)<=1e15?x:null};
+function condOk(n){const lines=cRules(n).split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length)return false;
+ const test=l=>{const m=l.match(/^\s*((?:g\.)?[^\W\d]\w{0,30})\s*(>=|<=|!=|=|>|<|contains|empty|filled)\s*(.*?)\s*$/);if(!m)return false;const left=String(val[m[1]]??''),o=m[2],right=fill(m[3]);if(o=='empty')return left==='';if(o=='filled')return left!=='';if(o=='contains')return left.includes(right);const a=NUM(left),b=NUM(right),ok=a!==null&&b!==null,x=ok?a:left,y=ok?b:right;if(!ok&&!['=','!='].includes(o))return false;return o=='='?x===y:o=='!='?x!==y:o=='>'?x>y:o=='<'?x<y:o=='>='?x>=y:x<=y};
+ const res=lines.map(test);return n.mode=='any'?res.some(Boolean):res.every(Boolean)}
+function issues(){const seen=new Set(),q=Object.values(N).filter(n=>n.k=='start').map(n=>n.id),r=[];while(q.length){const id=q.pop();if(N[id]&&!seen.has(id)){seen.add(id);N[id].out.forEach(o=>q.push(o.to))}}
+for(const n of Object.values(N)){const k=n.k;if(!seen.has(n.id))r.push([n.id,'از شروع به آن راهی نیست']);if(k=='adv')continue;const t=String(n.text??'').trim();
+ if(['start','msg','menu','ask','note'].includes(k)&&!t)r.push([n.id,'متن خالی است']);
+ if(k=='api'&&!t.startsWith('https://'))r.push([n.id,'آدرس باید با https:// شروع شود']);
+ if(k=='api'&&!(n.v||'').trim())r.push([n.id,'نام متغیر خالی است']);
+ if(k=='menu'){if(n.out.some(o=>!o.to&&!(o.u&&n.kb!='reply')))r.push([n.id,'دکمه بدون مقصد یا لینک دارد']);if(n.kb=='reply'&&n.out.some(o=>o.u))r.push([n.id,'دکمه‌ی لینک در کیبورد پایین صفحه ممکن نیست'])}
+ if(k=='cond'&&(!cRules(n).trim()||!n.out.slice(0,2).some(o=>o.to)))r.push([n.id,'شرط کامل نیست']);
+ if(k=='branch'){if(!(n.v||'').trim())r.push([n.id,'نام متغیر خالی است']);if(n.out.length<2||!(n.out[0].t||'').trim())r.push([n.id,'حداقل یک حالت لازم است'])}
+ if((k=='ask'||k=='set')&&!(n.v||'').trim())r.push([n.id,'نام متغیر خالی است']);
+ if((k=='save'||k=='erase')&&!t)r.push([n.id,'نام مجموعه خالی است']);
+ if(k=='load'&&(!t||!(n.v||'').trim()))r.push([n.id,'نام مجموعه یا متغیر خالی است']);
+ if(k=='delay'){const s=NUM(t);if(s===null||s<1||s>86400)r.push([n.id,'مدت مکث باید بین ۱ و ۸۶۴۰۰ باشد'])}
+ if(k=='sub'&&!n.out[0]?.to)r.push([n.id,'زیرمسیر وصل نیست']);
+}return r}
 function mark(){const I=issues();done.forEach(id=>$(`[data-n="${id}"]`)?.classList.add('ok'));I.forEach(([id])=>$(`[data-n="${id}"]`)?.classList.add('bad'));const k=$('#chk');k.classList.toggle('warn',!!I.length);k.innerHTML=I.length?ico('M12 4l9 16H3zM12 10v4M12 17h.01')+'<b>'+I.length.toLocaleString('fa')+'</b>':ico('M5 12l5 5 9-10')}
 function focusNode(id){sel=id;V.x=$('#cv').clientWidth/2-(N[id].x+94)*V.z;V.y=$('#cv').clientHeight/3-N[id].y*V.z;draw();panel()}
 function popup(edge,e){const p=$('#pop'),r=$('#cv').getBoundingClientRect();p.className='';p.innerHTML=`<button style="color:#ff6b81" onclick="cut('${edge}')">حذف اتصال</button>`+Object.entries(T).filter(([k])=>k!='start').map(([k,v])=>`<button onclick="between('${edge}','${k}')">＋ ${v[0]}</button>`).join('');p.style.cssText=`display:block;left:${Math.min(e.clientX-r.left,r.width-175)}px;top:${Math.max(5,Math.min(e.clientY-r.top,r.height-255))}px`}
 /* بلوک‌های مناسب برای ادامه‌ی هر نوع بلوک، به ترتیب کاربرد */
-const NEXT={start:['msg','menu','ask','cond','api'],msg:['menu','ask','msg','cond','api','note'],menu:['msg','ask','menu','api','note'],ask:['save','msg','cond','api','note','ask'],cond:['msg','menu','ask','save','note'],save:['msg','note','menu'],api:['msg','cond','save','note'],note:['msg','menu','ask']};
+const NEXT={start:['msg','menu','ask','cond','branch','api'],msg:['menu','ask','msg','cond','branch','api','note'],menu:['msg','ask','menu','api','note','cond'],ask:['set','save','branch','cond','msg','api','note'],cond:['msg','menu','ask','save','note'],branch:['msg','menu','ask','save','note','api'],save:['msg','note','menu','load'],load:['msg','menu','cond','branch','note'],erase:['msg','menu'],set:['msg','cond','branch','api','note'],api:['msg','cond','branch','save','note'],delay:['msg','menu','note'],note:['msg','menu','ask'],sub:['msg','menu','note']};
 let SG={};
 function suggest(n,i,e){const r=cv.getBoundingClientRect(),p=$('#pop');if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom||document.elementFromPoint(e.clientX,e.clientY)?.closest('.tools,#tg,#libbtn,#map'))return;
-let list=NEXT[n.k];if(n.k=='menu'&&/پشتیبان|ثبت|سفارش|رزرو|نوبت|تماس/.test(n.out[i].t))list=['ask',...list.filter(k=>k!='ask')];
-SG={n,i,w:world(e)};p.className='sug';p.innerHTML=list.map(k=>`<button style="--c:${T[k][1]}" onclick="build('${k}')"><span class="ic">${ico(T[k][2])}</span>${{msg:'پیام',menu:'منو',ask:'سؤال',cond:'شرط',save:'ذخیره',api:'API',note:'اعلان'}[k]}</button>`).join('');
+let list=NEXT[n.k]||NEXT.msg;if(n.k=='menu'&&/پشتیبان|ثبت|سفارش|رزرو|نوبت|تماس/.test(n.out[i].t))list=['ask',...list.filter(k=>k!='ask')];
+SG={n,i,w:world(e)};p.className='sug';p.innerHTML=list.map(k=>`<button style="--c:${T[k][1]}" onclick="build('${k}')"><span class="ic">${ico(T[k][2])}</span>${SN[k]||k}</button>`).join('');
 p.style.cssText='display:flex';const w=p.offsetWidth;p.style.left=Math.max(62,Math.min(e.clientX-r.left-w/2,r.width-w-6))+'px';p.style.top=Math.max(6,Math.min(e.clientY-r.top+8,r.height-62))+'px';
 $('#tmp').setAttribute('d',curve(n.x,py(n,i),...SG.w))}
-function build(k){const{n,i,w}=SG,old=n.out[i].to,v=n.v,c=mk(k,w[0]-W,w[1]-33,{msg:'متن پیام',menu:'یک گزینه را انتخاب کنید',ask:'سؤال خود را بنویسید',cond:'بررسی شرط',save:'ذخیره اطلاعات',api:'https://example.com',note:'اعلان تازه'}[k]);
-if(v&&(k=='cond'||k=='save'))c.v=v;n.out[i].to=c.id;if(N[old])c.out[0].to=old;
+function build(k){const{n,i,w}=SG,old=n.out[i].to,v=n.v,c=mk(k,w[0]-W,w[1]-33,NEWTXT[k]??'');
+if(v&&k=='cond')c.rules=v+' filled';else if(v&&k=='branch'){c.v=v;c.text=v}else if(v&&k=='save')c.fields=v+'={'+v+'}';else if(v&&['ask','set','api','load'].includes(k))c.v=v;
+n.out[i].to=c.id;if(N[old])c.out[backIdx(c)].to=old;
 for(let t=0;t<40&&Object.values(N).some(z=>z!=c&&Math.abs(z.x-c.x)<200&&c.y<z.y+hgt(z)+12&&z.y<c.y+hgt(c)+12);t++)c.y+=40;
 $('#pop').style.display='none';sel=null;draw();panel();commit()}
 function cut(edge){const[id,i]=edge.split(':');N[id].out[i].to=null;$('#pop').style.display='none';draw()}
-function between(edge,k){const[id,i]=edge.split(':'),o=N[id].out[i],n=mk(k,0,0,'متن خود را بنویسید');n.out[0].to=o.to;o.to=n.id;sel=n.id;$('#pop').style.display='none';arrange();panel();sheet('ins')}
-function arrange(){let row=0;const seen=new Set();function go(id,col){const n=N[id];if(!n||seen.has(id))return;seen.add(id);n.x=-col*240-W;n.y=row;let first=true;for(const o of n.out){if(!N[o.to]||seen.has(o.to))continue;if(!first)row=Math.max(...[...seen].map(i=>N[i].y+hgt(N[i])))+32;first=false;go(o.to,col+1)}}go(a.id,0);Object.keys(N).forEach(id=>{if(!seen.has(id)){row=Math.max(...[...seen].map(i=>N[i].y+hgt(N[i])))+32;go(id,0)}});draw();fit()}
+function between(edge,k){const[id,i]=edge.split(':'),o=N[id].out[i],n=mk(k,0,0,NEWTXT[k]??'');n.out[backIdx(n)].to=o.to;o.to=n.id;sel=n.id;$('#pop').style.display='none';arrange();panel();sheet('ins')}
+function arrange(){let row=0;const seen=new Set();function go(id,col){const n=N[id];if(!n||seen.has(id))return;seen.add(id);n.x=-col*240-W;n.y=row;let first=true;for(const o of n.out){if(!N[o.to]||seen.has(o.to))continue;if(!first)row=Math.max(...[...seen].map(i=>N[i].y+hgt(N[i])))+32;first=false;go(o.to,col+1)}}Object.values(N).filter(n=>n.k=='start').forEach(n=>go(n.id,0));Object.keys(N).forEach(id=>{if(!seen.has(id)){if(seen.size)row=Math.max(...[...seen].map(i=>N[i].y+hgt(N[i])))+32;go(id,0)}});draw();fit()}
 const snap=()=>JSON.stringify({N,seq});
 function restore(j){const o=JSON.parse(j);N=o.N;seq=o.seq;if(!N[sel])sel=null;draw();panel()}
 function commit(){const j=snap();if(j==H[hi])return;H=H.slice(0,hi+1);H.push(j);hi++;try{localStorage.setItem('bot7',j)}catch{}}
@@ -194,7 +297,7 @@ function hist(d){if(H[hi+d]){hi+=d;restore(H[hi]);try{localStorage.setItem('bot7
 ['click','change','pointerup'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest?.('[onclick^="hist"]'))setTimeout(commit)}));
 document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if((e.ctrlKey||e.metaKey)&&e.code=='KeyZ'){e.preventDefault();hist(e.shiftKey?1:-1)}else if(e.key=='Delete'&&N[sel]&&sel!=a.id){del();commit()}});
 function save(){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([snap()],{type:'application/json'}));l.download='bot.json';l.click()}
-async function load(i){try{const j=await i.files[0].text(),o=JSON.parse(j);if(!o.N?.[a.id])throw 0;restore(j);commit();fit()}catch{toast('فایل نامعتبر است')}i.value=''}
+async function load(i){try{const j=await i.files[0].text(),o=JSON.parse(j);if(!o.N||!Object.keys(o.N).length)throw 0;restore(j);commit();fit()}catch{toast('فایل نامعتبر است')}i.value=''}
 try{const j=localStorage.getItem('bot7');if(j&&JSON.parse(j).N[a.id]){const o=JSON.parse(j);N=o.N;seq=o.seq}}catch{}
 let runId=0,speed=900,waiting=false,done=new Set();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -204,7 +307,7 @@ async function pulse(n,i,me){const p=$(`[data-e="${n.id}:${i}"]`);if(!p)return;c
 async function follow(n){const r=$('#cv'),x=r.clientWidth/2-(n.x+94)*V.z,y=r.clientHeight*(innerWidth<821?.32:.42)-(n.y+33)*V.z,x0=V.x,y0=V.y,me=runId;for(let i=1;i<=12&&me==runId&&!D;i++){const e=1-(1-i/12)**3;V.x=x0+(x-x0)*e;V.y=y0+(y-y0)*e;view();await sleep(22)}}
 
 function stop(){runId++;cur=null;waiting=false;hot=[];done=new Set();$('#tg').classList.remove('open');draw()}
-function template(t){const L={shop:[['msg','به فروشگاه خوش آمدید 🛍'],['ask','کد محصول را بفرستید','code'],['api','https://example.com/price','price'],['msg','قیمت: {price}'],['note','سفارش تازه: {code}']],book:[['msg','سلام! برای رزرو نوبت آماده‌ایم'],['ask','نام شما؟','name'],['ask','شماره موبایل؟','phone'],['save','ثبت نوبت','name'],['msg','{name} عزیز، نوبت شما ثبت شد ✅']]}[t];if(!L)return;stop();N={};seq=0;let p=mk('start',0,0,'/start');for(const[k,x,v]of L){const n=mk(k,0,0,x);if(v)n.v=v;if(v=='phone')n.type='tel';p.out[0].to=n.id;p=n}sel=null;arrange();panel();commit()}
+function template(t){const L={shop:[['msg','به فروشگاه خوش آمدید 🛍'],['ask','کد محصول را بفرستید','code'],['api','https://example.com/price','price'],['msg','قیمت: {price}'],['note','سفارش تازه: {code}']],book:[['msg','سلام! برای رزرو نوبت آماده‌ایم'],['ask','نام شما؟','name'],['ask','شماره موبایل؟','phone'],['save','bookings','name'],['msg','{name} عزیز، نوبت شما ثبت شد ✅']]}[t];if(!L)return;stop();N={};seq=0;let p=mk('start',0,0,'/start');for(const[k,x,v]of L){const n=mk(k,0,0,x);if(v)n.v=v;if(v=='phone')n.type='tel';p.out[0].to=n.id;p=n}sel=null;arrange();panel();commit()}
 /* tabs: editor / dashboard / settings */
 let TAB='ed',SET={speed:900,pat:'dots'};
 function applySet(){speed=SET.speed;document.body.classList.remove('p-dots','p-grid','p-plain');document.body.classList.add('p-'+SET.pat);try{localStorage.setItem('bot7set',JSON.stringify(SET))}catch{}}

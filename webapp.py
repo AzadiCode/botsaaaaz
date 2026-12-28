@@ -3,13 +3,15 @@ import os, re, time, json, hmac, hashlib
 from urllib.parse import parse_qsl
 from flask import request, send_file, jsonify
 from html import unescape
-import config, validate, publish, registry
+import config, validate, publish, registry, engine
 import db as store
 from tg import esc
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
-KINDS = {"start", "msg", "menu", "ask", "cond", "save", "api", "note", "adv"}
-ANSWER = {"": "text", "num": "number", "tel": "phone", "mail": "email"}
+KINDS = {"start", "msg", "menu", "ask", "cond", "branch", "set", "save", "load", "erase", "api", "delay", "note", "sub", "adv"}
+ANSWER = {"": "text", "num": "number", "tel": "phone", "mail": "email", "photo": "photo"}
+OPS = ("set", "add", "sub", "mul", "append")
+VARNAME = re.compile(r"[^\W\d]\w*")
 
 
 def user_id(init):
@@ -29,14 +31,26 @@ def user_id(init):
 
 
 TEXT = {"message": "text", "ask": "text", "notify": "text", "command": "command", "text": "match", "api": "url"}
-KIND = {"command": "start", "text": "start", "message": "msg", "ask": "ask", "condition": "cond", "api": "api", "notify": "note"}
 TYPES = {v: k for k, v in ANSWER.items() if k}
 
 
+def uni(v, n=30, default=""):
+    """نام متغیر معتبر یا مقدار پیش‌فرض."""
+    v = str(v or "").strip()[:n]
+    return v if VARNAME.fullmatch(v) else default
+
+
 def shown(b):
+    """متن کوتاهی که در کارت بلوک و فیلد متن دیده می‌شود."""
     t, c = b["type"], b.get("cfg", {})
     if t == "condition":
         return str(c.get("rules", ""))
+    if t == "branch":
+        return str(c.get("var", ""))
+    if t == "set":
+        return str(c.get("value", ""))
+    if t == "load":
+        return str(c.get("coll", ""))
     if t not in TEXT:
         return registry.summary(b)
     v = str(c.get(TEXT[t]) or "")
@@ -47,17 +61,70 @@ def decompile(nodes):
     """بخش‌های موتور → گراف مینی‌اپ. بخش اصلی با src نگه داشته می‌شود تا چیزی از دست نرود."""
     N = {}
     for nid, b in nodes.items():
-        t, c, nxt, ports = b["type"], b.get("cfg", {}), b.get("next", {}), registry.NODES[b["type"]]["ports"]
-        kind, outs = KIND.get(t, "adv"), []
-        if t == "message" and b.get("buttons"):
-            kind = "menu"
-            outs = [{"t": x["label"], "to": x.get("go"), "b": [i, j]}
-                    for i, row in enumerate(b["buttons"]) for j, x in enumerate(row)]
-        keep = [p for p in ports if nxt.get(p) or (p != "error" and kind != "menu")]
-        outs += [{"t": ports[p] if len(keep) > 1 or outs else "", "to": nxt.get(p), "p": p} for p in keep]
-        n = {"id": nid, "src": nid, "k": kind, "x": 0, "y": 0, "text": shown(b), "out": outs,
-             "v": c.get("var", ""), "type": TYPES.get(c.get("kind"), "")}
-        if kind == "adv":
+        t, c, nxt = b["type"], b.get("cfg", {}), b.get("next", {})
+        ports = registry.NODES[t]["ports"]
+        n = {"id": nid, "src": nid, "k": "adv", "x": 0, "y": 0, "text": shown(b), "out": [], "v": c.get("var", "")}
+
+        def po(p):
+            return {"t": ports.get(p, ""), "to": nxt.get(p), "p": p}
+
+        if t == "command":
+            n.update(k="start", text="/" + str(c.get("command", "")))
+            n["out"] = [po("next")]
+        elif t == "text":
+            n.update(k="start", text=str(c.get("match", "")))
+            n["out"] = [po("next")]
+        elif t == "message":
+            n["kb"] = c.get("kb", "inline")
+            if b.get("buttons"):
+                n["k"] = "menu"
+                for i, row in enumerate(b["buttons"]):
+                    for j, x in enumerate(row):
+                        o = {"t": x["label"], "to": x.get("go"), "b": [i, j]}
+                        if x.get("url"):
+                            o["u"] = x["url"]
+                        if x.get("style"):
+                            o["st"] = x["style"]
+                        n["out"].append(o)
+            else:
+                n["k"] = "msg"
+                n["out"] = [po("next")]
+        elif t == "ask":
+            n.update(k="ask", type=TYPES.get(c.get("kind"), ""))
+            if c.get("retry"):
+                n["retry"] = c["retry"]
+            n["out"] = [po("next")]
+        elif t == "condition":
+            n.update(k="cond", mode=c.get("mode", "all"))
+            n["out"] = [po("yes"), po("no")] + ([po("error")] if nxt.get("error") else [])
+        elif t == "branch":
+            cases = [x.strip() for x in str(c.get("cases", "")).splitlines() if x.strip()][:8]
+            n.update(k="branch")
+            n["out"] = [{"t": x, "to": nxt.get(f"c{i}")} for i, x in enumerate(cases)] + \
+                       [{"t": "بقیه", "to": nxt.get("next"), "p": "next"}]
+        elif t == "set":
+            n.update(k="set", text=str(c.get("value", "")), op=c.get("op", "set"))
+        elif t == "save":
+            n.update(k="save", text=str(c.get("coll", "")), fields=str(c.get("fields", "")))
+        elif t == "load":
+            n.update(k="load", text=str(c.get("coll", "")), scope=c.get("scope", "mine"))
+        elif t == "erase":
+            n.update(k="erase", text=str(c.get("coll", "")))
+        elif t == "api":
+            n.update(k="api", method=c.get("method", "GET"))
+            for key in ("body", "headers", "path"):
+                if c.get(key):
+                    n[key] = c[key]
+        elif t == "delay":
+            n.update(k="delay", text=str(c.get("seconds", 1)))
+        elif t == "notify":
+            n.update(k="note")
+        elif t == "sub":
+            n.update(k="sub", text="")
+        if n["k"] not in ("msg", "menu") and not n["out"]:
+            keep = [p for p in ports if nxt.get(p) or p != "error"]
+            n["out"] = [{"t": ports[p] if len(keep) > 1 else "", "to": nxt.get(p), "p": p} for p in keep]
+        if n["k"] == "adv":
             n["title"] = registry.title(b)
         N[nid] = n
     return {"N": N, "seq": max(int(x[1:]) for x in N)}
@@ -66,41 +133,212 @@ def decompile(nodes):
 def from_base(n, b, N):
     """تغییرات مینی‌اپ را روی بخش اصلی اعمال می‌کند."""
     t, cfg = b["type"], dict(b.get("cfg", {}))
-    text, ports = str(n.get("text", ""))[:4096], registry.NODES[t]["ports"]
-    if text != shown(b) and (t in TEXT or t == "condition"):
-        if t == "condition":
-            cfg["rules"] = text
-        elif t == "command":
-            cfg["command"] = text.strip().lstrip("/").lower()
-        else:
-            html = t in ("message", "ask", "notify") and "<" not in str(cfg.get(TEXT[t]) or "")
-            cfg[TEXT[t]] = esc(text) if html else text
-    var = str(n.get("v") or "").strip()[:30]
-    if t in ("ask", "api") and re.fullmatch(r"[^\W\d]\w*", var):
-        cfg["var"] = var
-    if t == "ask" and n.get("type") != TYPES.get(cfg.get("kind"), ""):
-        cfg["kind"] = ANSWER.get(n.get("type") or "", "text")
+    kind, raw = n["k"], str(n.get("text", ""))[:4096]
+    text = None if kind == "adv" or raw == shown(b) else raw
+    var = uni(n.get("v"))
+    ports = registry.NODES[t]["ports"]
+    raw_out = [o for o in (n.get("out") or [])[:100] if isinstance(o, dict)]
     nxt, rows = {}, {}
-    for index, o in enumerate(n["out"][:100]):
+    if t == "branch":
+        case_outs = [o for o in raw_out if o.get("p") is None][:8]
+        cases = [str(o.get("t") or "").strip()[:60] for o in case_outs]
+        if var:
+            cfg["var"] = var
+        if any(cases):
+            cfg["cases"] = "\n".join([x for x in cases if x])
+        for i, o in enumerate(case_outs):
+            if o.get("to") in N:
+                nxt[f"c{i}"] = o["to"]
+        for o in raw_out:
+            if o.get("p") == "next" and o.get("to") in N:
+                nxt["next"] = o["to"]
+        return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": []}
+    if text is not None:
+        if t == "condition":
+            cfg["rules"] = text[:1000]
+        elif t == "command":
+            cmd = text.strip().lstrip("/").lower()
+            if re.fullmatch(r"[a-z0-9_]{1,32}", cmd):
+                cfg["command"] = cmd
+        elif t == "text":
+            if text.strip():
+                cfg["match"] = text.strip()[:200]
+        elif t == "api":
+            cfg["url"] = text.strip()[:500]
+        elif t in ("message", "ask", "notify"):
+            html = "<" not in str(cfg.get("text") or "")
+            cfg["text"] = esc(text) if html else text
+        elif t == "set":
+            cfg["value"] = text.strip()[:500]
+        elif t in ("save", "load", "erase"):
+            if text.strip():
+                cfg["coll"] = text.strip()[:40]
+        elif t == "delay":
+            sec = engine.number(text)
+            if isinstance(sec, int) and 1 <= sec <= 86400:
+                cfg["seconds"] = sec
+    if t == "condition" and "mode" in n:
+        if n["mode"] == "any":
+            cfg["mode"] = "any"
+        else:
+            cfg.pop("mode", None)
+    elif t == "message" and "kb" in n:
+        if n["kb"] == "reply":
+            cfg["kb"] = "reply"
+        else:
+            cfg.pop("kb", None)
+    elif t == "ask":
+        if var:
+            cfg["var"] = var
+        if "type" in n and n.get("type") != TYPES.get(cfg.get("kind"), ""):
+            cfg["kind"] = ANSWER.get(n.get("type") or "", "text")
+        if "retry" in n:
+            r = str(n.get("retry") or "").strip()[:200]
+            if r:
+                cfg["retry"] = r
+            else:
+                cfg.pop("retry", None)
+    elif t == "api":
+        if var:
+            cfg["var"] = var
+        if "method" in n:
+            cfg["method"] = "POST" if n.get("method") == "POST" else "GET"
+        for key in ("body", "headers", "path"):
+            if key in n:
+                val = str(n.get(key) or "").strip()[:2000]
+                if val:
+                    cfg[key] = val
+                else:
+                    cfg.pop(key, None)
+    elif t == "load":
+        if var:
+            cfg["var"] = var
+        if "scope" in n:
+            cfg["scope"] = "all" if n.get("scope") == "all" else "mine"
+    elif t == "save" and "fields" in n:
+        cfg["fields"] = str(n.get("fields") or "")[:2000]
+    elif t == "set":
+        if var:
+            cfg["var"] = var
+        if "op" in n and n.get("op") in OPS:
+            cfg["op"] = n["op"]
+    for index, o in enumerate(raw_out):
         to = o.get("to") if o.get("to") in N else None
         if o.get("p") in ports:
             if to:
                 nxt[o["p"]] = to
             continue
         old = o.get("b")
-        x = dict(b["buttons"][old[0]][old[1]]) if old else {}
+        x = {}
+        if old:
+            try:
+                x = dict(b["buttons"][old[0]][old[1]])
+            except (KeyError, IndexError, TypeError):
+                x = {}
         x["label"] = str(o.get("t") or "گزینه")[:60]
         x.pop("go", None)
         if to:
             x["go"] = to
+        if "u" in o:
+            url = str(o.get("u") or "").strip()[:500]
+            if url and re.match(r"^(https?://|tg://)\S+", url):
+                x["url"] = url
+            else:
+                x.pop("url", None)
+        if "st" in o:
+            if o["st"] in engine.STYLES:
+                x["style"] = o["st"]
+            else:
+                x.pop("style", None)
+        if cfg.get("kb") == "reply":
+            x.pop("url", None)
         rows.setdefault(old[0] if old else 1000 + index, []).append(x)
     return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": [rows[i] for i in sorted(rows)]}
+
+
+def compile_node(n, nid, N):
+    """یک بلوک تازه‌ی مینی‌اپ را به بخش موتور تبدیل می‌کند."""
+    k = n["k"]
+    raw_out = [o for o in (n.get("out") or [])[:20] if isinstance(o, dict)]
+    outs = [(str(o.get("t", ""))[:60], o.get("to") if o.get("to") in N else None) for o in raw_out]
+    to = lambda i: outs[i][1] if i < len(outs) else None
+    text, var = str(n.get("text", ""))[:4096].strip(), uni(n.get("v"))
+    nxt, buttons = {"next": to(0)}, []
+    if k == "start":
+        cmd = text[1:].lower() if text.startswith("/") else ""
+        if re.fullmatch(r"[a-z0-9_]{1,32}", cmd):
+            t, cfg = "command", {"command": cmd}
+        else:
+            t, cfg = "text", {"match": text[:200]}
+    elif k == "msg":
+        t, cfg = "message", {"text": esc(text)}
+    elif k == "menu":
+        reply = n.get("kb") == "reply"
+        cfg, nxt = ({"text": esc(text), "kb": "reply"} if reply else {"text": esc(text)}), {}
+        for i, o in enumerate(raw_out):
+            label, dest = outs[i]
+            b = {"label": label or "گزینه"}
+            url = str(o.get("u") or "").strip()[:500]
+            if url and not reply and re.match(r"^(https?://|tg://)\S+", url):
+                b["url"] = url
+            if dest:
+                b["go"] = dest
+            if o.get("st") in engine.STYLES:
+                b["style"] = o["st"]
+            buttons.append([b])
+        t = "message"
+    elif k == "ask":
+        cfg = {"text": esc(text), "var": var or "answer", "kind": ANSWER.get(n.get("type") or "", "text")}
+        retry = str(n.get("retry") or "").strip()[:200]
+        if retry:
+            cfg["retry"] = retry
+        t = "ask"
+    elif k == "cond":
+        rules = str(n.get("rules") or "").strip()[:1000]
+        if not rules and var:
+            rules = (var + " = " + str(n.get("r") or "").replace("\n", " "))[:200]
+        cfg = {"rules": rules}
+        if n.get("mode") == "any":
+            cfg["mode"] = "any"
+        t, nxt = "condition", {"yes": to(0), "no": to(1)}
+    elif k == "branch":
+        cases = [label.strip()[:60] for label, _ in outs[:-1] if label.strip()][:8]
+        cfg = {"var": var, "cases": "\n".join(cases)}
+        nxt = {f"c{i}": dest for i, (_, dest) in enumerate(outs[:len(cases)]) if dest}
+        if outs:
+            nxt["next"] = outs[-1][1]
+        t = "branch"
+    elif k == "set":
+        t, cfg = "set", {"var": var or "x", "op": n.get("op") if n.get("op") in OPS else "set", "value": text[:500]}
+    elif k == "save":
+        fields = n.get("fields") if n.get("fields") is not None else (f"{var}={{{var}}}" if var else "")
+        t, cfg = "save", {"coll": (text or "records")[:40], "fields": str(fields)[:2000]}
+    elif k == "load":
+        t, cfg, nxt = "load", {"coll": (text or "records")[:40], "var": var or "list",
+                                 "scope": "all" if n.get("scope") == "all" else "mine"}, {"next": to(0), "empty": to(1)}
+    elif k == "erase":
+        t, cfg = "erase", {"coll": (text or "records")[:40]}
+    elif k == "api":
+        cfg = {"url": text[:500], "method": "POST" if n.get("method") == "POST" else "GET", "var": var or "result"}
+        for key in ("body", "headers", "path"):
+            val = str(n.get(key) or "").strip()[:2000]
+            if val:
+                cfg[key] = val
+        t, nxt = "api", {"next": to(0), "error": to(1)}
+    elif k == "delay":
+        sec = engine.number(text)
+        t, cfg = "delay", {"seconds": int(sec) if isinstance(sec, int) and 1 <= sec <= 86400 else 1}
+    elif k == "sub":
+        t, cfg, nxt = "sub", {}, {"call": to(0), "next": to(1)}
+    else:
+        t, cfg = "notify", {"text": esc(text)}
+    return {"id": nid, "type": t, "cfg": cfg, "next": {a: b for a, b in nxt.items() if b}, "buttons": buttons}
 
 
 def compile_graph(g, base=None):
     """گراف مینی‌اپ → nodes موتور. ورودی خراب ValueError می‌دهد."""
     N = g["N"]
-    if not isinstance(N, dict) or not 1 <= len(N) <= config.MAX_NODES :
+    if not isinstance(N, dict) or not 1 <= len(N) <= config.MAX_NODES:
         raise ValueError
     nodes = {}
     for nid, n in N.items():
@@ -109,44 +347,17 @@ def compile_graph(g, base=None):
             raise ValueError
         if n.get("src"):
             nodes[nid] = from_base(n, (base or {})[n["src"]], N)
-            continue
-        if k == "adv":
+        elif k == "adv":
             raise ValueError
-        text, var = str(n.get("text", ""))[:4096].strip(), str(n.get("v") or "").strip()[:30]
-        if var and not re.fullmatch(r"[^\W\d]\w*", var):
-            var = ""
-        outs = [(str(o.get("t", ""))[:60], o.get("to") if o.get("to") in N else None) for o in n["out"][:20]]
-        to = lambda i: outs[i][1] if i < len(outs) else None
-        nxt, buttons = {"next": to(0)}, []
-        if k == "start":
-            cmd = text[1:].lower() if text.startswith("/") else ""
-            if re.fullmatch(r"[a-z0-9_]{1,32}", cmd):
-                t, cfg = "command", {"command": cmd}
-            else:
-                t, cfg = "text", {"match": text}
-        elif k == "msg":
-            t, cfg = "message", {"text": esc(text)}
-        elif k == "menu":
-            t, cfg, nxt = "message", {"text": esc(text)}, {}
-            buttons = [[{"label": label or "گزینه", **({"go": dest} if dest else {})}] for label, dest in outs]
-        elif k == "ask":
-            t, cfg = "ask", {"text": esc(text), "var": var or "answer", "kind": ANSWER.get(n.get("type") or "", "text")}
-        elif k == "cond":
-            value = str(n.get("r") or "").replace("\n", " ")[:200]
-            t, cfg, nxt = "condition", {"rules": f"{var} = {value}" if var else ""}, {"yes": to(0), "no": to(1)}
-        elif k == "save":
-            t, cfg = "save", {"coll": "records", "fields": f"{var}={{{var}}}" if var else ""}
-        elif k == "api":
-            t, cfg = "api", {"url": text, "method": "GET", "var": var or "result"}
         else:
-            t, cfg = "notify", {"text": esc(text)}
-        nodes[nid] = {"id": nid, "type": t, "cfg": cfg, "next": {a: b for a, b in nxt.items() if b}, "buttons": buttons}
+            nodes[nid] = compile_node(n, nid, N)
     return nodes
 
 
 def info(p):
     rec = store.db.bots.find_one({"pid": p["_id"]})
-    return {"id": p["_id"], "name": p["name"], "bot": rec["username"] if rec else "", "live": rec["live"] if rec else 0}
+    return {"id": p["_id"], "name": p["name"], "bot": rec["username"] if rec else "", "live": rec["live"] if rec else 0,
+            "editable": True}
 
 
 def api(uid, action, d):

@@ -68,6 +68,12 @@ def check(nodes):
                 warn(nid, "بعد از مکث چیزی وصل نیست")
         elif n["type"] == "sub" and not n["next"].get("call"):
             err(nid, "زیرمسیر انتخاب نشده")
+        elif n["type"] == "branch":
+            cases = [x for x in str(c.get("cases", "")).splitlines() if x.strip()]
+            if len(cases) > 8:
+                err(nid, "حداکثر ۸ حالت برای انشعاب")
+            if c.get("var"):
+                used.append((nid, c["var"]))
         if n["type"] in ("ask", "set", "load", "api") and c.get("var"):
             defined.add(c["var"])
         used += [(nid, v) for x in c.values() if isinstance(x, str) for v in engine.VAR.findall(x)]

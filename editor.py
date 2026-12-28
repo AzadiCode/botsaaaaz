@@ -4,7 +4,7 @@ import config, registry, engine, preview
 from tg import esc, to_html
 from ui import B, project, save, head, pager
 
-NEW_TYPES = ["message", "ask", "condition", "command", "text", "set", "save", "load", "erase", "api", "delay", "notify", "sub"]
+NEW_TYPES = ["message", "ask", "condition", "branch", "command", "text", "set", "save", "load", "erase", "api", "delay", "notify", "sub"]
 PRO_TYPES = {"set", "api", "sub", "erase"}
 STYLES = {"success": "🟢 سبز", "primary": "🔵 آبی", "danger": "🔴 قرمز"}
 DOTS = {"success": "🟢 ", "primary": "🔵 ", "danger": "🔴 "}
@@ -35,7 +35,7 @@ def tree(ctx, p, page=0):
 
 
 def node_list(ctx, p, kind, page=0):
-    want = {"msg": ("message",), "logic": ("condition", "set", "delay", "sub"), "api": ("api",)}[kind]
+    want = {"msg": ("message",), "logic": ("condition", "branch", "set", "delay", "sub"), "api": ("api",)}[kind]
     title = {"msg": "پیام‌ها و دکمه‌ها", "logic": "منطق و شرط‌ها", "api": "اتصال‌های API"}[kind]
     ids = [x for x in order(p["nodes"]) if p["nodes"][x]["type"] in want]
     rows = [[B(label(p["nodes"][x]), f"n:{p['_id']}:{x}")] for x in ids[page * 8:page * 8 + 8]]
@@ -179,6 +179,7 @@ HINTS = {"command": "نام دستور را بفرستید، مثل help (حرو
          "media": "یک عکس، ویدئو، فایل، صدا یا ویس بفرستید (حداکثر ۲۰ مگابایت). برای حذف «-» بفرستید.",
          "var": "نام متغیر: حرف و عدد و _ (بدون فاصله)",
          "rules": "هر خط یک شرط. عملگرها: = != > < >= <= contains empty filled\nمثال: age >= 18",
+         "lines": "هر خط یک حالت. مثال:\n18\n20",
          "pairs": "هر خط: نام=مقدار\nمثال: نام={first_name}",
          "int": "یک عدد بفرستید.", "line": "مقدار را بفرستید. برای پاک‌کردن «-»."}
 

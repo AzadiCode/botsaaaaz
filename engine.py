@@ -174,6 +174,15 @@ def step(node, state, gvars, io, stack):
     if t == "notify":
         io.notify(render(c.get("text"), state, gvars))
         return "next"
+    if t == "branch":
+        value = str(get_var(state, gvars, c.get("var", ""))).strip()
+        cases = c.get("cases") or []
+        if isinstance(cases, str):
+            cases = [x for x in cases.splitlines() if x.strip()]
+        for i, case in enumerate(cases):
+            if render(case, state, gvars, escape=False).strip() == value:
+                return f"c{i}"
+        return "next"
     if t == "sub":
         target = node.get("next", {}).get("call")
         if not target:

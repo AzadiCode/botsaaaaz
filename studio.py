@@ -242,6 +242,11 @@ def on_message(ctx, msg):
             return ai_pool.panel(ctx)
         if ctx.uid in config.ADMIN_IDS and parts[0] == "/gaps":
             return ctx.say(ai_builder.gaps_text())
+        if parts[0] in ("/app", "/studio"):
+            if not config.BASE_URL.startswith("https://"):
+                return ctx.say("BASE_URL تنظیم نشده است.")
+            return ctx.say("📱 استودیوی تصویری — با دکمهٔ پایین در همین چت باز می‌شود (چت دیده می‌ماند).",
+                           [[{"text": "📱 باز کردن مینی‌اپ", "web_app": {"url": config.BASE_URL + "/app"}}]])
         if st.get("s") == "sim":
             p = project(ctx, st["pid"])
             if p and parts[0] not in ("/menu", "/exit"):

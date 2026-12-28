@@ -74,6 +74,10 @@ def check(nodes):
                 err(nid, "حداکثر ۸ حالت برای انشعاب")
             if c.get("var"):
                 used.append((nid, c["var"]))
+        elif n["type"] == "join":
+            target = str(c.get("target") or "").strip()
+            if target and not (target.startswith("@") or target.lstrip("-").isdigit()):
+                err(nid, "کانال/گروه باید با @ شروع شود یا شناسه‌ی عددی باشد")
         if n["type"] in ("ask", "set", "load", "api") and c.get("var"):
             defined.add(c["var"])
         used += [(nid, v) for x in c.values() if isinstance(x, str) for v in engine.VAR.findall(x)]

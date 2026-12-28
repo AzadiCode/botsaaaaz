@@ -26,7 +26,10 @@ class SimIO:
             data["reply_markup"] = kb
         media = node and node["type"] == "message" and node["cfg"].get("media")
         if media:            # فایل متعلق به خود استودیو است، پس مستقیم فرستاده می‌شود
-            r = self.ctx.bot.call("send" + media["kind"].capitalize(), caption=text, **{media["kind"]: media["file_id"]}, **data)
+            kind = media["kind"]
+            fid = media.get("file_id") or media.get("url")
+            cap = {} if kind == "sticker" else {"caption": text}
+            r = self.ctx.bot.call("send" + kind.capitalize(), **cap, **{kind: fid}, **data)
         else:
             r = self.ctx.bot.call("sendMessage", text=text or "…", **data)
         where = f"بخش {node['id'][1:]}" if node else "پیام خطای ورودی"
@@ -46,6 +49,9 @@ class SimIO:
     def erase(self, coll):
         self.box.pop(coll, None)
         self.note(f"حذف آزمایشی {coll}")
+
+    def member(self, target):
+        return True
 
     def api(self, method, url, body, headers):
         raise engine.FlowError("API در تست صدا زده نمی‌شود (مسیر «ناموفق» دنبال می‌شود)")

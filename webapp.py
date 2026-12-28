@@ -357,12 +357,16 @@ def compile_graph(g, base=None):
 def info(p):
     rec = store.db.bots.find_one({"pid": p["_id"]})
     return {"id": p["_id"], "name": p["name"], "bot": rec["username"] if rec else "", "live": rec["live"] if rec else 0,
-            "editable": True}
+            "editable": True, "users": store.db.end_users.count_documents({"pid": p["_id"]}),
+            "data": store.db.records.count_documents({"pid": p["_id"]})}
 
 
 def api(uid, action, d):
     if action == "list":
-        return {"projects": [info(p) for p in store.db.projects.find({"owner": uid}).sort("updated", -1)]}
+        items = [info(p) for p in store.db.projects.find({"owner": uid}).sort("updated", -1)]
+        stats = {"users": sum(x["users"] for x in items), "bots": len(items),
+                 "live": sum(1 for x in items if x["live"]), "data": sum(x["data"] for x in items)}
+        return {"projects": items, "stats": stats}
     if action == "new":
         if store.db.projects.count_documents({"owner": uid}) >= config.MAX_PROJECTS:
             return {"error": f"سقف {config.MAX_PROJECTS} پروژه پر است."}

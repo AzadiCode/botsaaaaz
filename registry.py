@@ -17,7 +17,7 @@ NODES = {
     "ask": dict(title="📝 دریافت ورودی", what="سؤال می‌پرسد و پاسخ کاربر را در متغیر ذخیره می‌کند.",
                 input="پاسخ کاربر", output="متغیر", ports={"next": "بعدی"},
                 fields=[("text", "متن سؤال", "html", False, True), ("var", "نام متغیر", "var", False, True),
-                        ("kind", "نوع پاسخ", "choice:text=متن,number=عدد,phone=شماره موبایل,photo=عکس", False, False),
+                        ("kind", "نوع پاسخ", "choice:text=متن,number=عدد,phone=شماره موبایل,email=ایمیل,photo=عکس", False, False),
                         ("retry", "پیام پاسخ نادرست", "line", True, False)]),
     "condition": dict(title="🔀 شرط", what="شرط‌ها را بررسی و مسیر «بله» یا «خیر» را انتخاب می‌کند.",
                       input="متغیرها", output="بله / خیر", ports={"yes": "بله", "no": "خیر", "error": "هنگام خطا"},

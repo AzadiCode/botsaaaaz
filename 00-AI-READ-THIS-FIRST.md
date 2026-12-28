@@ -1,6 +1,6 @@
 # Azadi Native Bot Studio — AI GUIDE (هر دور اول این را بخوان)
 
-ربات‌ساز تلگرام کاملاً داخل چت (بدون مینی‌اپ). Python + Flask + MongoDB، وب‌هوک روی Render (`gunicorn app:app --workers 1 --threads 8`). فایل‌ها فلت، بدون پوشه، با import صریح.
+ربات‌ساز تلگرام کاملاً داخل چت (+ مینی‌اپ در /app). Python + Flask + MongoDB، وب‌هوک روی Render (`gunicorn app:app --workers 1 --threads 8`). فایل‌ها فلت، بدون پوشه، با import صریح.
 
 **FAST START:** (۱) این راهنما را تا `## Changelog` بخوان → (۲) درخواست را با *Quick routing* دسته‌بندی کن → (۳) فقط همان فایل‌ها را باز کن (`grep -n "نام" *.py`) → (۴) مستقیم پیاده کن → (۵) تست و تحویل.
 
@@ -15,6 +15,7 @@
 ## File map
 | فایل | کار | نام‌های مهم |
 |---|---|---|
+| `webapp.py`, `index.html` | مینی‌اپ و API آن | `compile_graph`, `editable` |
 | `app.py` | وب‌هوک‌ها، راه‌اندازی | `create_app` |
 | `config.py` | env و سقف‌ها | `MAX_*`, `require` |
 | `db.py` | Mongo، ایندکس، رمز توکن، گزارش | `init`, `encrypt`, `log_event` |
@@ -70,3 +71,4 @@
 - R3: `MONGO_URI` اختیاری شد (مثل نمونه).
 
 - ai_builder.py: ساخت/تغییر/عیب‌یابی با هوش مصنوعی + /gaps برای ادمین. env: AI_BASE_URL, AI_API_KEY, AI_MODEL, ADMIN_IDS
+- مینی‌اپ تصویری بر پایه‌ی robobuf-studio-v7 اضافه شد (/app)؛ پروژه‌ی تغییرکرده در چت در مینی‌اپ قفل است.

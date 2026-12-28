@@ -1,7 +1,7 @@
 """ورودی برنامه: وب‌هوک‌ها فقط در صف می‌گذارند و فوری پاسخ می‌دهند.   اجرا: gunicorn app:app"""
 import os, hmac, logging, threading
 from flask import Flask, request
-import config, runtime, studio
+import config, runtime, studio, webapp
 import db as store
 
 logging.basicConfig(level=logging.INFO)
@@ -45,6 +45,8 @@ def create_app(database=None, start=True):
         runtime.enqueue(source, up)
         return "ok"
 
+    webapp.register(app)
+
     @app.post("/studio")
     def studio_hook():
         return accept("studio", config.studio_secret())
@@ -64,6 +66,8 @@ def create_app(database=None, start=True):
         if not r.get("ok"):
             raise RuntimeError("setWebhook استودیو ناموفق بود: " + str(r.get("description")))
         runtime.studio_bot.call("setMyCommands", commands=[{"command": "start", "description": "خانه"}])
+        runtime.studio_bot.call("setChatMenuButton", menu_button={"type": "web_app", "text": "استودیو",
+                                "web_app": {"url": f"{config.BASE_URL}/app"}})
         info = runtime.studio_bot.call("getMe").get("result", {})
         logging.getLogger("studio").info("studio ready: @%s  webhook: %s/studio", info.get("username"), config.BASE_URL)
     return app

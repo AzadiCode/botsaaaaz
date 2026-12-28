@@ -21,6 +21,8 @@ def when(t):
 
 def home(ctx):
     rows = [[B("🤖 ساخت با هوش مصنوعی", "ai:")], [B("➕ ساخت ربات جدید", "new")], [B("🤖 ربات‌های من", "my:0"), B("📋 قالب‌ها", "new")]]
+    if config.BASE_URL.startswith("https://"):
+        rows.insert(0, [{"text": "📱 استودیوی تصویری", "web_app": {"url": config.BASE_URL + "/app"}}])
     last = ctx.user.get("last")
     if last and project(ctx, last):
         rows.insert(2, [B("⏯ ادامه‌ی آخرین پروژه", f"p:{last}")])

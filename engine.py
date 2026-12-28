@@ -266,6 +266,8 @@ def handle(nodes, event, state, gvars, io):
         elif kind == "phone":
             raw = (event.get("phone") or text).translate(DIGITS).replace(" ", "")
             value = raw if re.fullmatch(r"\+?\d{10,15}", raw) else None
+        elif kind == "email":
+            value = text if re.fullmatch(r"\S+@\S+\.\S+", text) else None
         else:
             value = text or None
         if value is None:

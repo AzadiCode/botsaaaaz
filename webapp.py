@@ -482,6 +482,17 @@ def api(uid, action, d):
     if action == "token":
         ok, msg = publish.connect(p, str(d.get("token", "")))
         return {"message": msg, "project": info(p)} if ok else {"error": msg}
+    if action == "disconnect":
+        publish.disconnect(p)
+        return {"message": "اتصال توکن قطع شد.", "project": info(p)}
+    if action == "delete":
+        pid = p["_id"]
+        publish.disconnect(p)
+        for c in (store.db.versions, store.db.records, store.db.end_users, store.db.logs):
+            c.delete_many({"pid": pid})
+        store.db.globals.delete_one({"_id": pid})
+        store.db.projects.delete_one({"_id": pid, "owner": uid})
+        return {"ok": True, "message": "ربات حذف شد."}
     if action == "publish":
         bad = [[n, m] for level, n, m in validate.check(p["nodes"]) if level == "error"]
         if bad:
@@ -495,6 +506,10 @@ def register(app):
     @app.get("/app")
     def page():
         return send_file(PAGE, max_age=0)
+
+    @app.get("/api/ping")
+    def ping():
+        return jsonify(ok=True, t=time.time())
 
     @app.post("/api/<action>")
     def call(action):

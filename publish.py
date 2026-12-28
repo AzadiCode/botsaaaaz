@@ -90,7 +90,10 @@ def rollback(project, no):
 def stop(project):
     rec = store.db.bots.find_one({"pid": project["_id"]})
     if rec:
-        runtime.bot_for(rec).call("deleteWebhook", drop_pending_updates=True)
+        try:
+            runtime.bot_for(rec).call("deleteWebhook", drop_pending_updates=True)
+        except Exception:
+            pass
         store.db.bots.update_one({"pid": project["_id"]}, {"$set": {"live": 0}})
 
 

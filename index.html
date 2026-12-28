@@ -99,17 +99,35 @@ body.pg>header{display:none}body.pg{grid-template-rows:minmax(0,1fr)}
 .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #pg .pgt .av{width:36px;height:36px;font-size:14px}
 .acc{display:flex;align-items:center;gap:9px}.acc b{display:block;font-weight:500}.acc small{display:block;font-size:10px;color:var(--m)}
-.pr{display:flex;align-items:center;gap:9px;width:100%;padding:7px 8px;margin-bottom:3px;border:1px solid transparent;border-radius:12px;background:transparent;text-align:right;font-size:12px}
+.pr{display:flex;align-items:center;gap:2px;width:100%;padding:3px 4px;margin-bottom:3px;border:1px solid transparent;border-radius:12px;background:transparent;text-align:right;font-size:12px}
 .pr:hover{background:#ffffff08;border-color:var(--l)}
-.pr.cur{border-color:var(--l);background:#ffffff05}
+.pr.cur{border-color:#3f4759;background:#161a24}
+.prm{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:5px 4px;border:0;border-radius:9px;background:transparent;color:inherit;text-align:right;font-size:12px}
+.prk{width:30px;height:30px;flex:none;padding:0;display:grid;place-items:center;border:1px solid var(--l);border-radius:9px;background:transparent;color:var(--m)}
+.prk .ic{width:14px;height:14px}
+.prk:hover{color:var(--t);background:var(--s2)}
+.prk.on{color:var(--t);background:#1b2231;border-color:#3f4759}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ch h4{margin:0}
+.mini{flex:none;height:28px;padding:0 10px;border:1px solid var(--l);border-radius:9px;background:#0b0f19;color:var(--m);font-size:10.5px}
+.mini:hover{color:var(--t);border-color:#3f4759}
 .pr .pm{flex:1;min-width:0}
 .pr .pm b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pr .pm small{display:block;font-size:10px;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:plaintext}
-.pr.cur .pm b{color:#7aa2ff}
+.pr.cur .pm b{font-weight:700}
 .pr .ps{display:flex;align-items:center;gap:5px;flex:none;font-size:10px;color:var(--m)}
 .pr .ps em{font-style:normal}
 .pr .ps .dot{width:7px;height:7px;border-radius:50%;background:#3a4258;flex:none}
 .pr.live .ps .dot{background:#35e0a1;box-shadow:0 0 8px #35e0a1aa}
+#dlg{position:fixed;inset:0;display:none;place-items:center;padding:16px;background:#000000a6;z-index:9;direction:rtl;text-align:right}
+#dlg.open{display:grid}
+#dlg .bx{width:min(380px,100%);background:#11151e;border:1px solid var(--l);border-radius:16px;padding:14px;box-shadow:0 18px 40px #000c}
+#dlg h4{margin:0 0 6px;font-size:12.5px;font-weight:700}
+#dlg .hint{margin:0 0 8px}
+#dlg input{padding:9px 10px}
+#dlg .dlg-a{display:flex;gap:6px;margin-top:10px}
+#dlg .dlg-a button{flex:1;height:36px;border-radius:10px;font-size:12px;border:1px solid var(--l);background:#0b0f19;color:var(--t)}
+#dlg .pri{background:#e8eaf0;color:#0b0d12;border-color:#e8eaf0;font-weight:700}
+#dlg .pri:hover{background:#fff}
 .seg{display:flex;flex-wrap:wrap;gap:4px}
 .seg button{height:30px;padding:0 12px;border:1px solid var(--l);border-radius:10px;background:#0b0f19;color:var(--m);font-size:11px}
 .seg button:hover{color:var(--t)}
@@ -330,9 +348,16 @@ function avatar(name,img){const s=String(name||'').trim(),cp=s?[...s][0]:'؟';re
 function userInfo(){const U=TG?.initDataUnsafe?.user||{};return {name:[U.first_name,U.last_name].filter(Boolean).join(' ')||'ربات‌ساز',username:U.username||'',photo:U.photo_url||''}}
 const nf=v=>(+v||0).toLocaleString('fa');
 function renderDash(){const st=STATS||{},U=userInfo(),tile=(p,v,l)=>`<div class="sc" style="--c:#8e98ad"><span class="ic">${ico(p)}</span><div><b>${nf(v)}</b><small>${l}</small></div></div>`;
-const prj=(LIST||[]).map(p=>{const act=!!p.live,sub=p.bot?'@'+p.bot:'شناسه: '+p.id;return `<button class="pr ${act?'live':''} ${p.id==PID?'cur':''}" onclick="openProj('${p.id}')">${avatar(p.name,p.bot?'https://t.me/i/userpic/320/'+encodeURIComponent(p.bot)+'.jpg':'')}<span class="pm"><b>${esc(p.name)}</b><small dir="auto">${esc(sub)}${p.users?' • '+nf(p.users)+' کاربر':''}</small></span><span class="ps"><em>${act?'فعال':'پیش‌نویس'}</em><i class="dot"></i></span></button>`}).join('')||'<p class="hint">هنوز رباتی نساخته‌اید.</p>';
-$('#pg').innerHTML=`<div class="pgt">${avatar(U.name,U.photo)}<div class="tt"><b>${esc(U.name)}</b><span>${U.username?'@'+esc(U.username)+' • ':''}داشبورد</span></div></div><div class="pgw"><div class="st">${tile('M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M16 8a3 3 0 0 1 0 6M18 20c0-2-1-3.5-2.5-4.5',st.users,'کاربران')}${tile('M5 8h14v10H5zM12 8V5M9 12h.01M15 12h.01M9 15h6M3 11v3M21 11v3',st.bots??(LIST||[]).length,'ربات‌ها')}${tile('M13 3L5 14h6l-1 7 8-11h-6z',st.live,'ربات فعال')}${tile('M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0',st.data,'داده‌ها')}</div><div class="card"><h4>ربات‌های من</h4>${prj}</div></div>`}
+const prj=(LIST||[]).map(p=>{const act=!!p.live,sub=p.bot?'@'+p.bot:'شناسه: '+p.id,tt=p.bot?'تعویض توکن':'اتصال توکن';return `<div class="pr ${act?'live':''} ${p.id==PID?'cur':''}"><button class="prm" onclick="openProj('${p.id}')">${avatar(p.name,p.bot?'https://t.me/i/userpic/320/'+encodeURIComponent(p.bot)+'.jpg':'')}<span class="pm"><b>${esc(p.name)}</b><small dir="auto">${esc(sub)}${p.users?' • '+nf(p.users)+' کاربر':''}</small></span><span class="ps"><em>${act?'فعال':'پیش‌نویس'}</em><i class="dot"></i></span></button><button class="prk ${p.bot?'on':''}" onclick="tokSheet('${p.id}')" aria-label="${tt}" title="${tt}">${ico('M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01')}</button></div>`}).join('')||'<p class="hint">هنوز رباتی نساخته‌اید. با دکمه‌ی «ربات تازه» بسازید.</p>';
+$('#pg').innerHTML=`<div class="pgt">${avatar(U.name,U.photo)}<div class="tt"><b>${esc(U.name)}</b><span>${U.username?'@'+esc(U.username)+' • ':''}داشبورد</span></div></div><div class="pgw"><div class="st">${tile('M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M16 8a3 3 0 0 1 0 6M18 20c0-2-1-3.5-2.5-4.5',st.users,'کاربران')}${tile('M5 8h14v10H5zM12 8V5M9 12h.01M15 12h.01M9 15h6M3 11v3M21 11v3',st.bots??(LIST||[]).length,'ربات‌ها')}${tile('M13 3L5 14h6l-1 7 8-11h-6z',st.live,'ربات فعال')}${tile('M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0',st.data,'داده‌ها')}</div><div class="card"><div class="ch"><h4>ربات‌های من</h4><button class="mini" onclick="newSheet()">+ ربات تازه</button></div>${prj}</div></div>`}
 function openProj(id){const p=(LIST||[]).find(x=>x.id==id);if(p&&p.editable===false)return toast('این پروژه را در چت ویرایش کنید');setTab('ed');if(id!=PID)srvOpen(id)}
+function dlgClose(){$('#dlg').classList.remove('open')}
+function dlgOpen(h){$('#dlgb').innerHTML=h;$('#dlg').classList.add('open');setTimeout(()=>$('#dlgb input')?.focus(),60)}
+async function refreshDash(){const r=await srv('list');if(r.error)return toast(r.error);LIST=r.projects||[];STATS=r.stats||{};if(TAB=='dash')renderDash()}
+function newSheet(){dlgOpen('<h4>ربات تازه</h4><p class="hint">نام ربات را بنویسید. بعد در ادیتور بلوک‌ها را بچینید و توکنش را وصل کنید.</p><input id="dname" placeholder="نام ربات" maxlength="40" autocomplete="off" onkeydown="if(event.key==\'Enter\')dNew()"><div class="dlg-a"><button class="pri" onclick="dNew()">ساخت ربات</button><button onclick="dlgClose()">بستن</button></div>')}
+async function dNew(){const name=$('#dname').value.trim();if(!name)return toast('نام ربات را بنویسید');if(!await flush())return;const g={N:{n1:{id:'n1',k:'start',x:0,y:0,text:'/start',out:[{t:'',to:'n2'}]},n2:{id:'n2',k:'msg',x:-250,y:0,text:'سلام! خوش آمدید',out:[{t:'',to:null}]}},seq:2};const r=await srv('new',{name,graph:g});if(r.error)return toast(r.error);dlgClose();await refreshDash();toast('ربات ساخته شد')}
+function tokSheet(id){const p=(LIST||[]).find(x=>x.id==id);if(!p)return;const t=p.bot?'تعویض توکن':'اتصال توکن';dlgOpen(`<h4>${t}</h4><p class="hint">ربات: <b>${esc(p.name)}</b>${p.bot?' • <bdi dir="ltr">@'+esc(p.bot)+'</bdi>':''}<br>توکن را از <bdi dir="ltr">@BotFather</bdi> بگیرید.</p><input id="dtok" type="password" dir="ltr" placeholder="123456:ABC..." autocomplete="off" onkeydown="if(event.key=='Enter')dToken('${p.id}')"><div class="dlg-a"><button class="pri" onclick="dToken('${p.id}')">${p.bot?'تعویض کن':'وصل کن'}</button><button onclick="dlgClose()">بستن</button></div>`)}
+async function dToken(id){const token=$('#dtok').value.trim();if(!token)return toast('توکن را بگذارید');const r=await srv('token',{id,token});if(r.error)return toast(r.error);dlgClose();if(PID==id){PROJ=r.project;$('header span').textContent=PROJ.live?'@'+PROJ.bot+' فعال':PROJ.bot?'@'+PROJ.bot+' • پیش‌نویس':'پیش‌نویس'}toast(r.message||'توکن وصل شد');await refreshDash()}
 function renderSet(){const sp=[[1800,'آرام'],[900,'عادی'],[350,'سریع']],pt=[['dots','نقطه'],['grid','شبکه'],['plain','ساده']];
 const U0=userInfo();
 $('#pg').innerHTML=`${pgTop('#8e98ad','M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6','تنظیمات','تست و بوم')}<div class="pgw"><div class="card"><h4>حساب</h4><div class="acc">${avatar(U0.name,U0.photo)}<div><b>${esc(U0.name)}</b><small>${U0.username?'@'+esc(U0.username):'حساب تلگرام'}</small></div></div><p class="hint">ربات‌ها و پروژه‌های شما به همین حساب وصل است.</p></div><div class="card"><h4>آهنگ اجرای تست</h4><div class="seg">${sp.map(([v,l])=>`<button class="${SET.speed==v?'on':''}" onclick="setOpt('speed',${v})">${l}</button>`).join('')}</div><p class="hint">فاصله‌ی حرکت بین بلوک‌ها در پنل تست.</p></div><div class="card"><h4>پس‌زمینه‌ی بوم</h4><div class="seg">${pt.map(([v,l])=>`<button class="${SET.pat==v?'on':''}" onclick="setOpt('pat','${v}')">${l}</button>`).join('')}</div><p class="hint">طرح پشت کارت‌ها در صفحه‌ی ادیتور.</p></div></div>`}
@@ -344,7 +369,7 @@ sel=null;let had=false;try{had=!!localStorage.getItem('bot7')}catch{}had?(draw()
 const TG=window.Telegram?.WebApp;TG?.ready();TG?.expand();
 let PID=null,PROJ=null,LIST=[],sent='',timer=null,queue=Promise.resolve();
 const toast=t=>{const n=$('#note');n.textContent=t;n.hidden=false;clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=true,3500)};
-document.body.insertAdjacentHTML('beforeend','<div id="note" hidden style="position:fixed;top:64px;left:12px;right:12px;z-index:10;background:#e8eaf0;color:#0b0d12;border-radius:12px;padding:8px 12px;text-align:center"></div>');
+document.body.insertAdjacentHTML('beforeend','<div id="note" hidden style="position:fixed;top:64px;left:12px;right:12px;z-index:10;background:#e8eaf0;color:#0b0d12;border-radius:12px;padding:8px 12px;text-align:center"></div><div id="dlg" onclick="if(event.target===this)dlgClose()"><div class="bx" id="dlgb"></div></div>');
 async function srv(a,d={}){try{const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Init-Data':TG?.initData||''},body:JSON.stringify(d)});return await r.json()}catch{return{error:'ارتباط با سرور برقرار نشد'}}}
 function flush(){clearTimeout(timer);queue=queue.then(async()=>{const j=snap(),id=PID;if(!id||j==sent)return true;const r=await srv('save',{id,graph:JSON.parse(j)});if(r.error){toast(r.error);return false}sent=j;return true});return queue}
 const localCommit=commit;commit=function(){localCommit();if(PID&&snap()!=sent){clearTimeout(timer);timer=setTimeout(flush,800)}};

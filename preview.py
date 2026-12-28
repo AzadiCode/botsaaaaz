@@ -42,8 +42,9 @@ def render(nodes, old=None, status="", done=False, link=lambda text, *t: text):
                 label = link(f"[B{count['b']}]", i, r, j)
                 out.append((label + " ", b.get("go"), "URL" if b.get("url") else "..."))
         for port, t in n.get("next", {}).items():
-            if t:
-                out.append(("" if port == "next" else PORTS.get(port, port.upper()) + ": ", t, "..."))
+            for x in (t if isinstance(t, list) else [t]):
+                if x:
+                    out.append(("" if port == "next" else PORTS.get(port, port.upper()) + ": ", x, "..."))
         return out
 
     def walk(i, prefix, edge, label, pending="..."):
@@ -68,8 +69,10 @@ def render(nodes, old=None, status="", done=False, link=lambda text, *t: text):
             cmd = str(c.get("command", ""))
             title = "/" + cmd if n["type"] == "command" and cmd.isascii() else "TEXT"
             lines.append(f"\n<code>{esc(title)}</code>  " + link(f"#{i[1:]}", i))
-            if n.get("next", {}).get("next"):
-                walk(n["next"]["next"], "", "└─", "")
+            t0 = n.get("next", {}).get("next")
+            for x in (t0 if isinstance(t0, list) else [t0]):
+                if x:
+                    walk(x, "", "└─", "")
 
     loose = [i for i in nodes if i not in seen]
     buttons = sum(len(r) for n in nodes.values() for r in n.get("buttons", []))

@@ -78,7 +78,8 @@ def summary(node):
 def edges(node):
     """(برچسب, مقصد) همه‌ی اتصال‌ها، شامل دکمه‌ها."""
     ports = NODES[node["type"]]["ports"]
-    out = [(ports[p], t) for p, t in node.get("next", {}).items() if t and p in ports]
+    out = [(ports[p], x) for p, t in node.get("next", {}).items() if p in ports
+           for x in (t if isinstance(t, list) else [t]) if x]
     for row in node.get("buttons", []):
         out += [("🔘 " + b["label"], b["go"]) for b in row if b.get("go")]
     return out

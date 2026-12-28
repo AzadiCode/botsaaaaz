@@ -40,6 +40,20 @@ def uni(v, n=30, default=""):
     return v if VARNAME.fullmatch(v) else default
 
 
+def tos(v, N):
+    """مقصدهای یک خروجی در گراف مینی‌اپ: یکی یا چندتا (اجرای هم‌زمان)."""
+    out = []
+    for x in (v if isinstance(v, (list, tuple)) else [v]):
+        if x in N and x not in out:
+            out.append(x)
+    return out
+
+
+def pack(v):
+    """فهرست مقصد → رشته (یکی)، فهرست (چندتا) یا None."""
+    return v[0] if len(v) == 1 else (v or None)
+
+
 def shown(b):
     """متن کوتاهی که در کارت بلوک و فیلد متن دیده می‌شود."""
     t, c = b["type"], b.get("cfg", {})
@@ -147,11 +161,13 @@ def from_base(n, b, N):
         if any(cases):
             cfg["cases"] = "\n".join([x for x in cases if x])
         for i, o in enumerate(case_outs):
-            if o.get("to") in N:
-                nxt[f"c{i}"] = o["to"]
+            tg = tos(o.get("to"), N)
+            if tg:
+                nxt[f"c{i}"] = pack(tg)
         for o in raw_out:
-            if o.get("p") == "next" and o.get("to") in N:
-                nxt["next"] = o["to"]
+            tg = tos(o.get("to"), N) if o.get("p") == "next" else []
+            if tg:
+                nxt["next"] = pack(tg)
         return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": []}
     if text is not None:
         if t == "condition":
@@ -223,10 +239,10 @@ def from_base(n, b, N):
         if "op" in n and n.get("op") in OPS:
             cfg["op"] = n["op"]
     for index, o in enumerate(raw_out):
-        to = o.get("to") if o.get("to") in N else None
+        tg = tos(o.get("to"), N)
         if o.get("p") in ports:
-            if to:
-                nxt[o["p"]] = to
+            if tg:
+                nxt[o["p"]] = pack(tg)
             continue
         old = o.get("b")
         x = {}
@@ -237,8 +253,8 @@ def from_base(n, b, N):
                 x = {}
         x["label"] = str(o.get("t") or "گزینه")[:60]
         x.pop("go", None)
-        if to:
-            x["go"] = to
+        if tg:
+            x["go"] = tg[0]
         if "u" in o:
             url = str(o.get("u") or "").strip()[:500]
             if url and re.match(r"^(https?://|tg://)\S+", url):
@@ -260,10 +276,10 @@ def compile_node(n, nid, N):
     """یک بلوک تازه‌ی مینی‌اپ را به بخش موتور تبدیل می‌کند."""
     k = n["k"]
     raw_out = [o for o in (n.get("out") or [])[:20] if isinstance(o, dict)]
-    outs = [(str(o.get("t", ""))[:60], o.get("to") if o.get("to") in N else None) for o in raw_out]
-    to = lambda i: outs[i][1] if i < len(outs) else None
+    outs = [(str(o.get("t", ""))[:60], tos(o.get("to"), N)) for o in raw_out]
+    to = lambda i: outs[i][1] if i < len(outs) else []
     text, var = str(n.get("text", ""))[:4096].strip(), uni(n.get("v"))
-    nxt, buttons = {"next": to(0)}, []
+    nxt, buttons = {"next": pack(to(0))}, []
     if k == "start":
         cmd = text[1:].lower() if text.startswith("/") else ""
         if re.fullmatch(r"[a-z0-9_]{1,32}", cmd):
@@ -282,7 +298,7 @@ def compile_node(n, nid, N):
             if url and not reply and re.match(r"^(https?://|tg://)\S+", url):
                 b["url"] = url
             if dest:
-                b["go"] = dest
+                b["go"] = dest[0]
             if o.get("st") in engine.STYLES:
                 b["style"] = o["st"]
             buttons.append([b])
@@ -300,13 +316,13 @@ def compile_node(n, nid, N):
         cfg = {"rules": rules}
         if n.get("mode") == "any":
             cfg["mode"] = "any"
-        t, nxt = "condition", {"yes": to(0), "no": to(1)}
+        t, nxt = "condition", {"yes": pack(to(0)), "no": pack(to(1))}
     elif k == "branch":
         cases = [label.strip()[:60] for label, _ in outs[:-1] if label.strip()][:8]
         cfg = {"var": var, "cases": "\n".join(cases)}
-        nxt = {f"c{i}": dest for i, (_, dest) in enumerate(outs[:len(cases)]) if dest}
+        nxt = {f"c{i}": pack(dest) for i, (_, dest) in enumerate(outs[:len(cases)]) if dest}
         if outs:
-            nxt["next"] = outs[-1][1]
+            nxt["next"] = pack(outs[-1][1])
         t = "branch"
     elif k == "set":
         t, cfg = "set", {"var": var or "x", "op": n.get("op") if n.get("op") in OPS else "set", "value": text[:500]}
@@ -315,7 +331,7 @@ def compile_node(n, nid, N):
         t, cfg = "save", {"coll": (text or "records")[:40], "fields": str(fields)[:2000]}
     elif k == "load":
         t, cfg, nxt = "load", {"coll": (text or "records")[:40], "var": var or "list",
-                                 "scope": "all" if n.get("scope") == "all" else "mine"}, {"next": to(0), "empty": to(1)}
+                                 "scope": "all" if n.get("scope") == "all" else "mine"}, {"next": pack(to(0)), "empty": pack(to(1))}
     elif k == "erase":
         t, cfg = "erase", {"coll": (text or "records")[:40]}
     elif k == "api":
@@ -324,12 +340,12 @@ def compile_node(n, nid, N):
             val = str(n.get(key) or "").strip()[:2000]
             if val:
                 cfg[key] = val
-        t, nxt = "api", {"next": to(0), "error": to(1)}
+        t, nxt = "api", {"next": pack(to(0)), "error": pack(to(1))}
     elif k == "delay":
         sec = engine.number(text)
         t, cfg = "delay", {"seconds": int(sec) if isinstance(sec, int) and 1 <= sec <= 86400 else 1}
     elif k == "sub":
-        t, cfg, nxt = "sub", {}, {"call": to(0), "next": to(1)}
+        t, cfg, nxt = "sub", {}, {"call": to(0)[0] if to(0) else None, "next": pack(to(1))}
     else:
         t, cfg = "notify", {"text": esc(text)}
     return {"id": nid, "type": t, "cfg": cfg, "next": {a: b for a, b in nxt.items() if b}, "buttons": buttons}

@@ -98,7 +98,7 @@ def check(nodes):
     def auto(n):
         if n["type"] == "ask":
             return []
-        return [t for p, t in n.get("next", {}).items() if t in nodes]
+        return [x for t in n.get("next", {}).values() for x in (t if isinstance(t, list) else [t]) if x in nodes]
 
     color = {}
 

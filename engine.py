@@ -201,35 +201,54 @@ def waits(node):
     return node["type"] == "message" and any(b.get("go") for r in node.get("buttons", []) for b in r)
 
 
+def targets(v):
+    """مقصدهای یک خروجی: یکی یا چندتا. چند مقصد یعنی اجرای هم‌زمان."""
+    if isinstance(v, (list, tuple)):
+        return [x for x in v if x]
+    return [v] if v else []
+
+
 def run(nodes, start, state, gvars, io, stack=None):
+    """اجرای مسیر از یک نقطه. اگر خروجی چند مقصد داشته باشد، همه اجرا می‌شوند."""
     stack = list(stack or [])
-    nid = start
-    for _ in range(config.MAX_STEPS):
-        if not nid:
-            if not stack:
-                return
-            nid = stack.pop()
-        node = nodes.get(nid)
-        if not node:
-            nid = None
-            continue
-        try:
-            port = step(node, state, gvars, io, stack)
-        except (FlowError, KeyError) as e:
-            io.note(f"⚠️ خطا در «{registry.title(node)} {nid}»: {e}")
-            io.error(nid, str(e))
-            nid = node.get("next", {}).get("error")
+    first = targets(start)
+    if not first:
+        return
+    pending = first[1:]                 # بقیه‌ی مسیرهای هم‌زمان
+    nid = first[0]
+    try:
+        for _ in range(config.MAX_STEPS):
             if not nid:
+                if not stack:
+                    return
+                nid = stack.pop()
+            node = nodes.get(nid)
+            if not node:
+                nid = None
+                continue
+            try:
+                port = step(node, state, gvars, io, stack)
+            except (FlowError, KeyError) as e:
+                io.note(f"⚠️ خطا در «{registry.title(node)} {nid}»: {e}")
+                io.error(nid, str(e))
+                err = targets(node.get("next", {}).get("error"))
+                pending.extend(err[1:])
+                nid = err[0] if err else None
+                if not nid:
+                    return
+                continue
+            if port is None:
                 return
-            continue
-        if port is None:
-            return
-        nxt = node.get("next", {}).get(port)
-        if node["type"] == "message" and not nxt and waits(node):
-            return
-        nid = nxt
-    io.error(nid, "سقف تعداد گام‌ها؛ احتمالاً حلقه")
-    io.note("⚠️ اجرا به سقف گام‌ها رسید و متوقف شد")
+            nxt = targets(node.get("next", {}).get(port))
+            if node["type"] == "message" and not nxt and waits(node):
+                return
+            pending.extend(nxt[1:])
+            nid = nxt[0] if nxt else None
+        io.error(nid, "سقف تعداد گام‌ها؛ احتمالاً حلقه")
+        io.note("⚠️ اجرا به سقف گام‌ها رسید و متوقف شد")
+    finally:
+        for s in pending:               # مسیرهای دیگر همان خروجی
+            run(nodes, s, state, gvars, io, list(stack))
 
 
 def fresh_state():

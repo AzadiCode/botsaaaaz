@@ -1,9 +1,10 @@
 """مینی‌اپ استودیو: صفحه‌ی index.html و API آن. گراف مینی‌اپ به بخش‌های موتور تبدیل می‌شود."""
-import os, re, time, json, hmac, hashlib
+import os, re, time, json, hmac, hashlib, copy
 from urllib.parse import parse_qsl
 from flask import request, send_file, jsonify
 from html import unescape
 import config, validate, publish, registry, engine, runtime
+import ai_builder, ai_pool
 import db as store
 from tg import esc
 
@@ -441,6 +442,24 @@ def compile_graph(g, base=None):
     return nodes
 
 
+def ai_build(nodes, request, tries=3):
+    """درخواست کاربر را با هوش مصنوعی به بخش‌های موتور تبدیل می‌کند؛ خروجی: (پاسخ مدل، بخش‌ها، خطاها)."""
+    info = {"CATALOG": ai_builder.catalog(), "CURRENT": nodes, "APPROVED": True,
+            "PROBLEMS": validate.check(nodes) if nodes else [],
+            "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
+    messages = [{"role": "system", "content": ai_builder.RULES},
+                {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
+    out, new, errors = {}, dict(nodes), []
+    for _ in range(tries):
+        out = ai_pool.ask(messages)
+        new, errors = ai_builder.apply(nodes, out)
+        if not (out.get("upsert") or out.get("delete")) or not errors:
+            break
+        messages += [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
+                     {"role": "user", "content": "خطاها را اصلاح و JSON کامل را دوباره بده: " + json.dumps(errors, ensure_ascii=False)}]
+    return out, new, errors
+
+
 def info(p):
     rec = store.db.bots.find_one({"pid": p["_id"]})
     return {"id": p["_id"], "name": p["name"], "bot": rec["username"] if rec else "", "live": rec["live"] if rec else 0,
@@ -477,8 +496,54 @@ def api(uid, action, d):
         nodes = compile_graph(d["graph"], p.get("base"))
         store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
             "nodes": nodes, "ui": json.dumps(d["graph"], ensure_ascii=False), "ui_nodes": nodes,
-            "seq": max(int(x[1:]) for x in nodes), "updated": time.time()}})
+            "seq": max(int(x[1:]) for x in nodes), "updated": time.time(), "ai_prev": None}})
         return {"ok": True}
+    if action == "ai":
+        text = str(d.get("text") or "").strip()[:2000]
+        if not text:
+            return {"error": "درخواست را بنویسید."}
+        if not ai_pool.order():
+            return {"error": "هوش مصنوعی هنوز تنظیم نشده است."}
+        if uid in ai_builder.BUSY:
+            return {"error": "درخواست قبلی در حال ساخت است…"}
+        nodes = copy.deepcopy(p["nodes"])
+        ai_builder.BUSY.add(uid)
+        try:
+            out, new, errors = ai_build(nodes, text)
+        except Exception:
+            return {"error": "ارتباط با هوش مصنوعی برقرار نشد؛ دوباره تلاش کنید."}
+        finally:
+            ai_builder.BUSY.discard(uid)
+        changed = bool(out.get("upsert") or out.get("delete"))
+        msg = str(out.get("question") or out.get("reply") or out.get("plan") or "").strip()[:1200]
+        if changed and errors:
+            return {"error": "نتوانستم نسخه‌ی سالمی بسازم؛ درخواست را ساده‌تر بنویسید."}
+        if not changed:
+            return {"changed": False, "message": msg or "تغییری لازم نبود."}
+        if not new:
+            return {"error": "نتیجه‌ی خالی بود؛ چیزی تغییر نکرد."}
+        g = decompile(new)
+        prev = {"nodes": p.get("nodes") or {}, "ui": p.get("ui"), "ui_nodes": p.get("ui_nodes"),
+                "base": p.get("base"), "seq": p.get("seq", 0)}
+        store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
+            "nodes": new, "ui": json.dumps(g, ensure_ascii=False), "ui_nodes": new, "base": new,
+            "seq": max([int(x[1:]) for x in new] or [0]), "updated": time.time(), "ai_prev": prev}})
+        return {"graph": g, "changed": True, "message": msg or "ساخته شد.", "canUndo": True,
+                "name": str(out.get("name") or "")[:40]}
+    if action == "aiundo":
+        prev = p.get("ai_prev")
+        if not isinstance(prev, dict) or not prev.get("nodes"):
+            return {"error": "تغییری برای برگرداندن نیست."}
+        nodes = prev["nodes"]
+        if prev.get("ui") and prev.get("ui_nodes") == nodes:
+            g, ui, uin = json.loads(prev["ui"]), prev["ui"], prev["ui_nodes"]
+        else:
+            g = decompile(nodes)
+            ui, uin = json.dumps(g, ensure_ascii=False), nodes
+        store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
+            "nodes": nodes, "ui": ui, "ui_nodes": uin, "base": prev.get("base"),
+            "seq": prev.get("seq", 0), "updated": time.time(), "ai_prev": None}})
+        return {"ok": True, "graph": g, "message": "به حالت قبل برگشت."}
     if action == "token":
         ok, msg = publish.connect(p, str(d.get("token", "")))
         return {"message": msg, "project": info(p)} if ok else {"error": msg}

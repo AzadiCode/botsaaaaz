@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#090b10;--s:#0e1118;--s2:#161a24;--l:#222733;--t:#e6e8ee;--m:#868da0;--a:#e8eaf0}
-*{box-sizing:border-box;margin:0}body{font:12.5px/1.7 Vazirmatn,Tahoma,sans-serif;color:var(--t);background:var(--bg);height:100dvh;overflow:hidden;display:grid;grid-template:48px minmax(0,1fr)/minmax(0,1fr)}
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box;margin:0}body{font:12.5px/1.7 Vazirmatn,Tahoma,sans-serif;color:var(--t);background:var(--bg);height:100dvh;overflow:hidden;display:grid;grid-template:48px minmax(0,1fr)/minmax(0,1fr)}
 button,input,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer;background:transparent;border:1px solid var(--l);border-radius:8px;padding:4px 10px}button:hover{background:var(--s2)}:focus-visible{outline:2px solid var(--a);outline-offset:1px}[hidden]{display:none!important}
 svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 body>header{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--s);border-bottom:1px solid var(--l);white-space:nowrap;min-width:0;position:relative;z-index:8}body>header>b{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis}body>header>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--m);font-size:11px}
@@ -94,7 +94,7 @@ body.lib #libbtn{top:10px}body.lib #cv .tools{top:66px}
 #tabs .tb i{font-style:normal}#tabs .tb:hover{color:var(--t)}
 #tabs .tb.on{color:var(--t);background:#1b2231;box-shadow:inset 0 0 0 1px #ffffff12}
 #tabs .tb.on svg.i{color:#7aa2ff}
-#cv.pg{cursor:default}#cv.pg #w,#cv.pg #libbtn,#cv.pg .tools,#cv.pg #map,#cv.pg #tg,#cv.pg #pop{display:none}
+#cv.pg{cursor:default}#cv.pg #w,#cv.pg #libbtn,#cv.pg .tools,#cv.pg #map,#cv.pg #tg,#cv.pg #ai,#cv.pg #pop{display:none}
 body.pg>header{display:none}body.pg{grid-template-rows:minmax(0,1fr)}
 #pg{position:absolute;inset:0;z-index:4;overflow:auto;touch-action:pan-y;cursor:default;direction:rtl;text-align:right;background:#090b10}
 #pg .pgt{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:9px;padding:9px 12px;background:#0e1118;border-bottom:1px solid var(--l)}
@@ -164,9 +164,42 @@ details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}detail
 .iss .ic{width:28px;height:28px;border-radius:8px}.iss .ic svg.i{width:14px;height:14px}
 .iss .pm{flex:1;min-width:0}.iss .pm b{display:block;font-weight:500;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .pm small{display:block;color:#ffb347;font-size:10px;line-height:1.8}
 .iss .cn{flex:none;min-width:22px;height:22px;padding:0 6px;display:grid;place-items:center;border-radius:11px;background:#ffb3471f;color:#ffb347;font-size:10px}
+/* AI panel in editor */
+#ai{position:absolute;left:8px;bottom:calc(70px + env(safe-area-inset-bottom));width:min(300px,calc(100% - 16px));display:none;flex-direction:column;overflow:hidden;z-index:4;direction:rtl;text-align:right;background:var(--s);border:1px solid var(--l);border-radius:14px;box-shadow:0 12px 32px #000a}
+#ai.open{display:flex}
+#ai .aih{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 4px 8px;border-bottom:1px solid var(--l)}
+#ai .aih b{font-size:11px;font-weight:500;color:var(--t)}
+#aix{width:24px;height:24px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--m);font-size:12px;line-height:1}
+#aix:hover{background:var(--s2);color:var(--t)}
+#aibody{padding:6px 8px 8px;display:grid;gap:5px}
+#aiq{height:52px;min-height:44px;resize:none;padding:5px 8px;border-radius:9px;font-size:12px;line-height:1.7}
+#aigo{flex:none;height:30px;padding:0 12px;border:1px solid var(--a);border-radius:9px;background:var(--a);color:#0b0d12;font-size:11px;font-weight:700}
+#aigo:hover{background:#fff}
+#aigo:disabled{opacity:.5}
+#aist{flex:1;min-width:0;color:var(--m);font-size:10px;line-height:1.7}
+#aist.bad{color:#ffb347}
+#aipv{display:none;flex-direction:column;border-top:1px solid var(--l);padding-top:5px;max-height:min(200px,32vh);min-height:0}
+#aipv.on{display:flex}
+.aisum{flex:none;font-size:10px;color:var(--m);margin-bottom:3px}
+.aisum:empty{display:none}
+.aimsg{flex:none;max-height:48px;overflow:auto;scrollbar-width:none;font-size:10px;line-height:1.8;color:var(--t);white-space:pre-wrap;margin-bottom:4px;opacity:.85}
+.aimsg::-webkit-scrollbar{display:none}
+#ailist{overflow:auto;min-height:0;scrollbar-width:none}
+#ailist::-webkit-scrollbar{display:none}
+.airow2{display:flex;align-items:center;gap:6px;font-size:10.5px;padding:3px 4px;border-radius:8px}
+.airow2.new{background:#0b0f19}
+.airow2 .ic{width:22px;height:22px;border-radius:7px;flex:none}
+.airow2 .ic svg.i{width:12px;height:12px}
+.airow2 b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.airow2 em{font-style:normal;color:var(--m);font-size:9px;margin-right:auto;flex:none}
+.airow2 em.n{color:#35e0a1}
+.aiu{height:28px;padding:0 9px;border:1px solid var(--l);border-radius:8px;background:#0b0f19;color:var(--m);font-size:10px}
+.aiu:hover{color:var(--t);border-color:#3f4759}
+.nd.ai-in{animation:aiIn .42s ease both}@keyframes aiIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:820px){#ai{left:6px;right:6px;width:auto}#aiq{font-size:16px}#cv:has(#ai.open) .tools{display:none}}
 </style>
 <header><div id="brand"><b>نیلوفر</b><span>ربات ثبت‌نام آکادمی (پیش‌نویس)</span></div><button id="stat" class="hb wait" onclick="sel=null;draw();panel();sheet('ins')" title="وضعیت سرور" aria-label="وضعیت سرور و خطاها"><span class="sdot"><i id="sd"></i><i id="ed"></i></span><b id="st">متصل</b></button><button class="hb" onclick="openTest()"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>تست</button><button class="hb go" onclick="srvPublish()">انتشار</button><details id="more"><summary class="hb" aria-label="بیشتر"><svg class="i" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></summary><div onclick="this.parentNode.open=false"><button onclick="srvMenu()"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01"/></svg>ربات‌ها و توکن</button><button onclick="template('shop')"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg>قالب فروشگاه</button><button onclick="template('book')"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4"/></svg>قالب نوبت‌دهی</button><hr><button onclick="$('#file').click()"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 20h14"/></svg>ورود فایل</button><button onclick="save()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>خروجی فایل</button></div></details><input id="file" type="file" accept=".json" hidden onchange="load(this)"></header>
-<aside id="lib"></aside><main id="cv"><nav id="tabs" role="tablist"><button class="tb on" data-t="ed" onclick="setTab('ed')" aria-label="ادیتور"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-3-3L5 17zM14 6l4 4"/></svg><i>ادیتور</i></button><button class="tb" data-t="dash" onclick="setTab('dash')" aria-label="داشبورد"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg><i>داشبورد</i></button><button class="tb" data-t="set" onclick="setTab('set')" aria-label="تنظیمات"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg><i>تنظیمات</i></button></nav><section id="pg" hidden></section><div id="w"></div><svg id="map"></svg><div id="pop"></div><div id="tg"><button id="tgx" onclick="stop()" aria-label="بستن">✕</button><div id="chat"></div><div id="vars"></div><div id="cmds"></div><div class="row"><button class="send" onclick="say()">ارسال</button><input id="say" placeholder="دستور یا پیام…" autocomplete="off" dir="auto" onkeydown="if(event.key=='Enter')say()"></div></div><button id="libbtn" onclick="toggleLib()" title="بلوک‌ها" aria-label="بلوک‌ها"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></button><div class="tools"><button onclick="zoom(1.2)" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button onclick="zoom(.83)" title="کوچک‌نمایی" aria-label="کوچک‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button onclick="fit()" title="نمایش کل" aria-label="نمایش کل"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button onclick="arrange();commit()" title="مرتب‌کردن" aria-label="مرتب‌کردن"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3"/></svg></button><button onclick="hist(-1)" title="واگرد" aria-label="واگرد"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button onclick="hist(1)" title="ازنو" aria-label="ازنو"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button></div></main><aside id="ins"><div id="insact" role="toolbar" aria-label="ابزارهای بلوک"><button id="ibClose" onclick="sheet()" title="بستن" aria-label="بستن">✕</button><button id="ibDup" onclick="dup()" title="تکثیر" aria-label="تکثیر"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h6v6M4 4v6h6V4zM14 14h6v6h-6z"/></svg></button><button id="ibDel" class="danger" onclick="del()" title="حذف" aria-label="حذف"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg></button></div><div id="insbody"></div></aside>
+<aside id="lib"></aside><main id="cv"><nav id="tabs" role="tablist"><button class="tb on" data-t="ed" onclick="setTab('ed')" aria-label="ادیتور"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-3-3L5 17zM14 6l4 4"/></svg><i>ادیتور</i></button><button class="tb" data-t="dash" onclick="setTab('dash')" aria-label="داشبورد"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg><i>داشبورد</i></button><button class="tb" data-t="set" onclick="setTab('set')" aria-label="تنظیمات"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg><i>تنظیمات</i></button></nav><section id="pg" hidden></section><div id="w"></div><svg id="map"></svg><div id="pop"></div><div id="tg"><button id="tgx" onclick="stop()" aria-label="بستن">✕</button><div id="chat"></div><div id="vars"></div><div id="cmds"></div><div class="row"><button class="send" onclick="say()">ارسال</button><input id="say" placeholder="دستور یا پیام…" autocomplete="off" dir="auto" onkeydown="if(event.key=='Enter')say()"></div></div><div id="ai"><div class="aih"><b>هوش مصنوعی</b><button id="aix" onclick="aiClose()" aria-label="بستن">✕</button></div><div id="aibody"><textarea id="aiq" rows="2" maxlength="1000" placeholder="مثلاً: ربات ثبت‌نام دوره با نام و شماره موبایل" onkeydown="if(event.key=='Enter'&&!event.shiftKey){event.preventDefault();aiAsk()}"></textarea><div class="airow"><button id="aigo" onclick="aiAsk()">بساز</button><span id="aist"></span></div><div id="aipv"><div class="aisum"></div><div class="aimsg" hidden></div><div id="ailist"></div></div></div></div><button id="libbtn" onclick="toggleLib()" title="بلوک‌ها" aria-label="بلوک‌ها"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></button><div class="tools"><button onclick="zoom(1.2)" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button onclick="zoom(.83)" title="کوچک‌نمایی" aria-label="کوچک‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button onclick="fit()" title="نمایش کل" aria-label="نمایش کل"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button onclick="arrange();commit()" title="مرتب‌کردن" aria-label="مرتب‌کردن"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3"/></svg></button><button onclick="hist(-1)" title="واگرد" aria-label="واگرد"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button onclick="hist(1)" title="ازنو" aria-label="ازنو"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button><button onclick="toggleAi()" title="هوش مصنوعی" aria-label="هوش مصنوعی"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.7z"/></svg></button></div></main><aside id="ins"><div id="insact" role="toolbar" aria-label="ابزارهای بلوک"><button id="ibClose" onclick="sheet()" title="بستن" aria-label="بستن">✕</button><button id="ibDup" onclick="dup()" title="تکثیر" aria-label="تکثیر"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h6v6M4 4v6h6V4zM14 14h6v6h-6z"/></svg></button><button id="ibDel" class="danger" onclick="del()" title="حذف" aria-label="حذف"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg></button></div><div id="insbody"></div></aside>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const ico=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
@@ -175,6 +208,7 @@ const SN={start:'شروع',msg:'پیام',media:'رسانه',menu:'منو',ask:'
 const STY=[['','بدون رنگ'],['success','سبز'],['primary','آبی'],['danger','قرمز']];
 let N={},seq=0,sel=null,V={x:0,y:0,z:1},cur=null,log=[],tab='set',hot=[],act=new Set();
 let NET='wait',INIT=false,BOOTING=false,REC=false,BUSY=false,ERRN=0;
+let AIUNDO=false,AISEQ=0,AIREQ=0;
 const DEF={start:[''],msg:[''],media:[''],menu:['گزینه ۱','گزینه ۲'],ask:[''],cond:['بله','خیر'],branch:['حالت ۱','بقیه'],set:[''],save:[''],load:['پیدا شد','خالی بود'],erase:[''],api:['موفق','ناموفق'],delay:[''],note:[''],sub:['زیرمسیر','بعد از آن'],join:['']};
 const tgs=o=>Array.isArray(o?.to)?o.to:(o?.to?[o.to]:[]);
 function normG(){for(const n of Object.values(N)){if(!Array.isArray(n.out))n.out=[];for(const o of n.out)o.to=Array.isArray(o.to)?o.to.filter(t=>N[t]):(o.to&&N[o.to]?[o.to]:[])}}
@@ -196,7 +230,7 @@ H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id||act.has(n.id)?'run':''}" da
 $('#w').innerHTML=`<svg>${E}<path id="tmp" class="e"/></svg>`+H;view();mark()}
 function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;$('#cv').style.backgroundPosition=`${V.x}px ${V.y}px,${V.x}px ${V.y}px`;const r=$('#cv').getBoundingClientRect(),all=Object.values(N);if(!all.length){$('#map').innerHTML='';return}const xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=all.map(n=>`<rect x="${n.x}" y="${n.y}" width="188" height="${hgt(n)}" rx="12" fill="${tinfo(n)[1]}"/>`).join('')+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`}
 function zoom(f,cx=$('#cv').clientWidth/2,cy=$('#cv').clientHeight/2){const z=Math.min(1.6,Math.max(.3,V.z*f));f=z/V.z;V={x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f,z};view()}
-function fit(){const r=$('#cv').getBoundingClientRect(),all=Object.values(N);if(!all.length)return;const x=Math.min(...all.map(n=>n.x)),y=Math.min(...all.map(n=>n.y)),w=Math.max(...all.map(n=>n.x+W))-x,hh=Math.max(...all.map(n=>n.y+hgt(n)))-y;const pad=r.width<600?14:40,z=Math.max(.3,Math.min(1.1,(r.width-pad*2)/w,(r.height-120)/hh));V={z,x:(r.width-w*z)/2-x*z,y:(r.height-hh*z)/2-y*z};view()}
+function fit(inset){inset=inset||0;const r=$('#cv').getBoundingClientRect(),all=Object.values(N);if(!all.length)return;const x=Math.min(...all.map(n=>n.x)),y=Math.min(...all.map(n=>n.y)),w=Math.max(...all.map(n=>n.x+W))-x,hh=Math.max(...all.map(n=>n.y+hgt(n)))-y,H=r.height-inset,pad=r.width<600?14:40,z=Math.max(.3,Math.min(1.1,(r.width-pad*2)/w,(H-120)/hh));V={z,x:(r.width-w*z)/2-x*z,y:(H-hh*z)/2-y*z};view()}
 function setF(k,v,re){const n=N[sel];if(!n)return;n[k]=v;if(n.k=='branch')n.text=n.v||'';draw();if(re)panel()}
 function setO(i,k,v){const n=N[sel];if(!n||!n.out[i])return;n.out[i][k]=v;draw()}
 function addChip(k,v){const n=N[sel];if(!n)return;const cur=n[k]??'';const add=k=='rules'?(cur?'\n':'')+v+' = {'+v+'}':(cur&&!/[\s(\[{]$/.test(cur)?' ':'')+'{'+v+'}';setF(k,cur+add,1)}
@@ -245,8 +279,8 @@ if(k=='note')return ta('متن خبر برای مدیر','text','متن خبر')
 if(k=='sub')return '<p class="hint">مسیر «زیرمسیر» اجرا می‌شود و بعد ادامه از «بعد از آن» می‌رود.</p>';
 if(k=='join')return f('کانال یا گروه','target','@channel یا شناسه','ltr')+ta('پیام هنگام عدم عضویت (اختیاری)','text','برای ادامه عضو شوید')+chips('text')+'<p class="hint">شناسه‌ی عددی برای کانال خصوصی. کاربر با «عضو شدم» دوباره بررسی می‌شود.</p>';
 return ''}
-function sheet(id){const o=id=='ins';$('#ins').classList.toggle('open',o);document.body.classList.toggle('side',o);if(o)document.body.classList.remove('lib');requestAnimationFrame(()=>{const n=N[sel];if(o&&n&&innerWidth<821){V.x=$('#cv').clientWidth/2-(n.x+94)*V.z;V.y=$('#cv').clientHeight*.22-(n.y+33)*V.z}view()})}
-function toggleLib(){if(TAB!='ed')return;const open=!document.body.classList.contains('lib');if(open)sheet();document.body.classList.toggle('lib',open)}
+function sheet(id){const o=id=='ins';$('#ins').classList.toggle('open',o);document.body.classList.toggle('side',o);if(o){document.body.classList.remove('lib');aiClose()}requestAnimationFrame(()=>{const n=N[sel];if(o&&n&&innerWidth<821){V.x=$('#cv').clientWidth/2-(n.x+94)*V.z;V.y=$('#cv').clientHeight*.22-(n.y+33)*V.z}view()})}
+function toggleLib(){if(TAB!='ed')return;const open=!document.body.classList.contains('lib');if(open){sheet();aiClose()}document.body.classList.toggle('lib',open)}
 function add(k){const s=N[sel],r=$('#cv').getBoundingClientRect();let i=-1;if(s&&s.k!='adv'){const ord=s.k=='branch'?s.out.map((_,x)=>s.out.length-1-x):s.out.map((_,x)=>x);for(const x of ord)if(!tgs(s.out[x]).length){i=x;break}}
 const n=mk(k,i<0?(r.width/2-V.x)/V.z-94:s.x-240,i<0?(r.height/2-V.y)/V.z-33:s.y+i*140,NEWTXT[k]??'');while(Object.values(N).some(q=>q!=n&&Math.abs(q.x-n.x)<210&&Math.abs(q.y-n.y)<130))n.y+=140;if(i>=0)s.out[i].to.push(n.id);sel=n.id;tab='set';document.body.classList.remove('lib');sheet();draw();panel();if(i>=0&&(n.x+188)*V.z+V.x>r.width)fit()}
 function del(){delete N[sel];Object.values(N).forEach(n=>n.out.forEach(o=>{o.to=tgs(o).filter(t=>t!=sel)}));sel=null;sheet();draw();panel()}
@@ -256,7 +290,7 @@ let drag=null,dragged=false;
 $('#lib').addEventListener('pointerdown',e=>{const b=e.target.closest('.li');dragged=false;if(b)drag={b,x:e.clientX,y:e.clientY}});
 document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.g){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;if(e.pointerType!='mouse'&&Math.abs(e.clientY-drag.y)<Math.abs(e.clientX-drag.x)){drag=null;return}drag.g=drag.b.cloneNode(true);drag.g.className='li ghost';document.body.append(drag.g)}drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px'});
 document.addEventListener('pointercancel',()=>{drag?.g?.remove();drag=null});
-document.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d?.g)return;d.g.remove();dragged=true;if(!document.elementFromPoint(e.clientX,e.clientY)?.closest('#cv')||document.elementFromPoint(e.clientX,e.clientY).closest('.tools,#tg,#libbtn'))return;const r=$('#cv').getBoundingClientRect();sel=null;add(d.b.dataset.k);N[sel].x=(e.clientX-r.left-V.x)/V.z-94;N[sel].y=(e.clientY-r.top-V.y)/V.z-33;draw();commit()});
+document.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d?.g)return;d.g.remove();dragged=true;if(!document.elementFromPoint(e.clientX,e.clientY)?.closest('#cv')||document.elementFromPoint(e.clientX,e.clientY).closest('.tools,#tg,#ai,#libbtn'))return;const r=$('#cv').getBoundingClientRect();sel=null;add(d.b.dataset.k);N[sel].x=(e.clientX-r.left-V.x)/V.z-94;N[sel].y=(e.clientY-r.top-V.y)/V.z-33;draw();commit()});
 $('#lib').addEventListener('click',e=>{const b=e.target.closest('.li');if(b&&!dragged)add(b.dataset.k);dragged=false});
 document.addEventListener('keydown',e=>{if(e.key=='Tab'&&!e.target.matches('input,textarea,select,button')){e.preventDefault();toggleLib()}});
 function chat(){const c=$('#chat'),n=N[cur];c.innerHTML=(log.length?'':'<p style="margin:auto;color:var(--m)">/start را بنویسید و ارسال کنید</p>')+log.map(([me,t])=>`<div class="m ${me?'me':''}">${esc(t)}</div>`).join('')+(waiting&&n?.k=='menu'?n.out.map((o,i)=>`<button onclick="pick(${i})">${esc(o.t)}</button>`).join(''):'');c.scrollTop=1e5;$('#vars').textContent=Object.entries(val).map(([k,v])=>k+': '+v).join(' | ');cmds()}
@@ -281,17 +315,85 @@ async function branch(id,me,ret=[],k=0){
  done.add(id);chat();const ts=tgs(n.out[i]);if(ts.length){await Promise.all(ts.map(t=>pulse(n,i,me,t)));act.delete(id);if(me!=runId)return;for(const t of ts)if(N[t])branch(t,me,[...ret]);return}act.delete(id);id=null}
  }finally{if(me==runId&&!act.size){cur=null;hot=[];draw();chat()}}
 }
-function openTest(){if(TAB!='ed')setTab('ed');runId++;cur=null;waiting=false;asks=[];log=[];hot=[];act=new Set();val={};done=new Set();sheet();$('#tg').classList.add('open');draw();chat()}
+function aiClose(){$('#ai')?.classList.remove('open')}
+function toggleAi(){const p=$('#ai');p.classList.contains('open')?aiClose():aiOpen()}
+function aiOpen(){if(TAB!='ed')return toast('اول به ادیتور بروید');if(!PID)return toast('اول یک ربات را باز کنید');stop();sheet();document.body.classList.remove('lib');$('#ai').classList.add('open')}
+function aiSt(t,bad){const s=$('#aist');s.textContent=t||'';s.classList.toggle('bad',!!bad)}
+function aiBusy(on){$('#aiq').disabled=on;const b=$('#aigo');b.disabled=on;b.textContent=on?'…':'بساز'}
+function aiReset(){const pv=$('#aipv');pv.className='';$('#ailist').innerHTML='';$('#aipv .aisum').textContent='';const m=$('#aipv .aimsg');m.textContent='';m.hidden=true;$('#aiundo')?.remove()}
+function aiFit(){const p=$('#ai');if(!p.classList.contains('open'))return;const r=$('#cv').getBoundingClientRect(),a=p.getBoundingClientRect();if(a.height)fit(Math.max(0,r.bottom-a.top+14))}
+function aiPvHead(sum,msg){$('#aipv').className='on';$('#aipv .aisum').textContent=sum;const m=$('#aipv .aimsg');m.textContent=msg||'';m.hidden=!msg}
+function aiPvRow(id,tag){const list=$('#ailist'),n=N[id];if(!list||!n)return;const ti=tinfo(n),txt=((n.text||n.title||ti[0])+'').replace(/\s+/g,' ').slice(0,42);list.insertAdjacentHTML('beforeend',`<div class="airow2 ${tag=='تازه'?'new':''}"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><b>${esc(txt)}</b><em class="${tag=='تازه'?'n':''}">${tag}</em></div>`);list.scrollTop=list.scrollHeight}
+function aiPvFoot(){const b=$('#aibody');if(!b||$('#aiundo'))return;b.insertAdjacentHTML('beforeend','<button id="aiundo" class="aiu" onclick="aiUndo()">برگرداندن</button>')}
+function aiApplyGraph(g){
+const prev=N,pseq=seq,oldIds=new Set(Object.keys(prev)),oldPos={};
+for(const id of oldIds)oldPos[id]={x:prev[id].x,y:prev[id].y};
+const oldEdges=new Set();for(const q of Object.values(prev))for(const o of q.out||[])for(const t of tgs(o))oldEdges.add(q.id+'>'+t);
+const fin=JSON.parse(JSON.stringify(g));N=fin.N||{};normG();
+const placed={};for(const id of oldIds)if(N[id]){N[id].x=oldPos[id].x;N[id].y=oldPos[id].y;placed[id]={x:oldPos[id].x,y:oldPos[id].y}}
+let below=Object.values(placed).length?Math.max(...Object.values(placed).map(p=>p.y))+170:0;
+const cc={},ord=flowOrder();
+for(const id of ord){const n=N[id];if(!n||placed[id])continue;
+ let pred=null;for(const q of Object.values(N)){if(placed[q.id]&&(q.out||[]).some(o=>tgs(o).includes(id))){pred=q;break}}
+ let x,y;
+ if(pred){const k=cc[pred.id]||0;cc[pred.id]=k+1;x=placed[pred.id].x-240;y=placed[pred.id].y+k*150}
+ else{x=-W-20;y=below;below+=150}
+ let guard=0;while(Object.values(placed).some(p=>Math.abs(p.x-x)<210&&Math.abs(p.y-y)<140)&&guard++<60)y+=150;
+ n.x=x;n.y=y;placed[id]={x,y}
+}
+seq=Math.max(pseq,+(fin.seq||0),...ord.map(id=>+String(id).slice(1)||0));
+if(sel&&!N[sel])sel=null;
+const canon=(v,kind,out)=>{if(Array.isArray(v))return v.map(x=>canon(x,kind,out));if(v&&typeof v==='object'){const o={},nk=v.k||kind;for(const k of Object.keys(v).sort()){if(k=='x'||k=='y'||k=='src'||k=='p')continue;if(k=='t'&&out&&nk!='menu')continue;o[k]=canon(v[k],nk,k=='out')}return o}return v};
+const fresh=ord.filter(id=>!oldIds.has(id)),changed=ord.filter(id=>oldIds.has(id)&&JSON.stringify(canon(prev[id]))!==JSON.stringify(canon(N[id])));
+let edges=0;for(const q of Object.values(N))for(const o of q.out||[])for(const t of tgs(o))if(N[t]&&!oldEdges.has(q.id+'>'+t))edges++;
+draw();
+if($('#ai').classList.contains('open'))aiFit();else fit();
+panel();
+const j=snap();sent=j;H=[j];hi=0;try{localStorage.setItem('bot7',j)}catch{}
+[...fresh,...changed].forEach((id,i)=>{const el=document.querySelector(`.nd[data-n="${id}"]`);if(el){el.classList.add('ai-in');el.style.animationDelay=(Math.min(i,9)*90)+'ms'}});
+return {fresh,changed,edges}
+}
+async function aiAsk(){
+if(AIREQ)return;
+if(!PID)return toast('اول یک ربات را باز کنید');
+const text=$('#aiq').value.trim();if(!text){aiSt('درخواست را بنویسید.',1);return}
+AIUNDO=false;aiReset();aiBusy(true);aiSt('در حال ذخیره…');
+if(!await flush()){aiBusy(false);aiSt('ارتباط با سرور برقرار نشد؛ اول وصل شوید.',1);return}
+const req=++AISEQ;AIREQ=req;
+const t0=Date.now();aiSt('در حال ساخت… ۰ ثانیه');
+const tick=setInterval(()=>{if(AIREQ==req)aiSt('در حال ساخت… '+Math.floor((Date.now()-t0)/1000).toLocaleString('fa')+' ثانیه')},1000);
+let r;try{r=await srv('ai',{id:PID,text},180000)}catch(e){r={error:'ارتباط با هوش مصنوعی برقرار نشد؛ دوباره تلاش کنید.'}}
+clearInterval(tick);if(AIREQ!=req)return;AIREQ=0;aiBusy(false);
+if(r.error){AIUNDO=false;aiSt(r.error,1);return}
+if(!r.changed){AIUNDO=false;aiSt('تغییری لازم نبود');aiPvHead('تغییری اعمال نشد',r.message||'');return}
+if(!r.graph||!r.graph.N){aiSt('پاسخ نامعتبر بود.',1);return}
+AIUNDO=true;
+const d=aiApplyGraph(r.graph),all=[...d.fresh.map(id=>[id,'تازه']),...d.changed.map(id=>[id,'تغییر'])];
+const sum=[];if(d.fresh.length)sum.push(d.fresh.length.toLocaleString('fa')+' بلوک تازه');if(d.changed.length)sum.push(d.changed.length.toLocaleString('fa')+' تغییر');if(d.edges)sum.push(d.edges.toLocaleString('fa')+' اتصال');
+aiPvHead(sum.join(' • ')||'اعمال شد',r.message||'');aiSt('ساخته و وصل شد ✅');
+requestAnimationFrame(aiFit);
+const my=++AISEQ;
+all.forEach(([id,tag],i)=>setTimeout(()=>{if(my!=AISEQ)return;aiPvRow(id,tag);if(i==all.length-1){if(AIUNDO)aiPvFoot();requestAnimationFrame(aiFit)}},90+i*130));
+if(!all.length){if(AIUNDO)aiPvFoot();requestAnimationFrame(aiFit)}
+}
+async function aiUndo(){
+if(AIREQ)return;const b=$('#aiundo');if(b)b.disabled=true;aiSt('در حال برگرداندن…');
+const r=await srv('aiundo',{id:PID});
+if(r.error){aiSt(r.error,1);if(b)b.disabled=false;return}
+AISEQ++;AIUNDO=false;aiApplyGraph(r.graph);aiSt('برگشت.');
+aiReset();aiPvHead('',r.message||'');requestAnimationFrame(aiFit);
+}
+function openTest(){if(TAB!='ed')setTab('ed');aiClose();runId++;cur=null;waiting=false;asks=[];log=[];hot=[];act=new Set();val={};done=new Set();sheet();$('#tg').classList.add('open');draw();chat()}
 function run(id){val={};done=new Set();return step(id)}
 function pick(i){if(!waiting||!asks.length)return;const n=asks[0].n,o=n.out[i];if(!o)return;log.push([1,o.t]);answer(i)}
 function say(){const x=$('#say').value.trim();if(!x)return;$('#say').value='';log.push([1,x]);const cmd=Object.values(N).find(q=>q.k=='start'&&q.text.trim()==x);if(cmd){waiting=false;cur=null;asks=[];chat();return run(cmd.id)}const a=asks[0];if(!waiting||!a||a.n.k!='ask'){if(!waiting&&x[0]=='/')log.push([0,'دستوری با این نام ساخته نشده']);return chat()}const n=a.n,re={num:/^[0-9۰-۹]+$/,tel:/^(09|۰۹)[0-9۰-۹]{9}$/,mail:/^\S+@\S+\.\S+$/}[n.type];if(re&&!re.test(x)){log.push([0,'پاسخ معتبر نیست، دوباره بفرستید']);return chat()}if(n.v)val[n.v]=x;answer(0)}
 const cv=$('#cv'),P=new Map();let D=null;
 const world=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-V.x)/V.z,(e.clientY-r.top-V.y)/V.z]};
 let raf=0;const redraw=()=>raf||=requestAnimationFrame(()=>{raf=0;draw()});
-cv.onpointerdown=e=>{if(e.button>1||e.target.closest('#libbtn,.tools,#tg,#pop,#pg,#tabs'))return;$('#pop').style.display='none';$('#tmp')?.setAttribute('d','');if(e.target.closest('#map')){const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($('#map').getScreenCTM().inverse());V.x=cv.clientWidth/2-q.x*V.z;V.y=cv.clientHeight/2-q.y*V.z;view();return}$('#more').open=false;P.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);if(P.size>1){D={pinch:1};$('#tmp').setAttribute('d','');return}const el=e.target.closest('.nd'),pt=e.target.closest('.pt');D={x:e.clientX,y:e.clientY,n:el&&N[el.dataset.n],p:pt?.dataset?.p,edge:e.target.dataset.e,inNode:pt?.dataset?.in?el?.dataset?.n:null,m:0}};
+cv.onpointerdown=e=>{if(e.button>1||e.target.closest('#libbtn,.tools,#tg,#ai,#pop,#pg,#tabs'))return;$('#pop').style.display='none';$('#tmp')?.setAttribute('d','');if(e.target.closest('#map')){const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($('#map').getScreenCTM().inverse());V.x=cv.clientWidth/2-q.x*V.z;V.y=cv.clientHeight/2-q.y*V.z;view();return}$('#more').open=false;P.set(e.pointerId,e);cv.setPointerCapture(e.pointerId);if(P.size>1){D={pinch:1};$('#tmp').setAttribute('d','');return}const el=e.target.closest('.nd'),pt=e.target.closest('.pt');D={x:e.clientX,y:e.clientY,n:el&&N[el.dataset.n],p:pt?.dataset?.p,edge:e.target.dataset.e,inNode:pt?.dataset?.in?el?.dataset?.n:null,m:0}};
 cv.onpointermove=e=>{if(!D||!P.has(e.pointerId))return;if(D.pinch){if(P.size<2){const o=P.get(e.pointerId);V.x+=e.clientX-o.clientX;V.y+=e.clientY-o.clientY;P.set(e.pointerId,e);view();return}const m=()=>{const[p,q]=[...P.values()];return[Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY),(p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2]},[d0,x0,y0]=m();P.set(e.pointerId,e);const[d1,x1,y1]=m(),r=cv.getBoundingClientRect();V.x+=x1-x0;V.y+=y1-y0;zoom(d1/(d0||d1),x1-r.left,y1-r.top);return}const dx=e.clientX-D.x,dy=e.clientY-D.y;if(!D.m&&Math.hypot(dx,dy)<6)return;D.x=e.clientX;D.y=e.clientY;D.m=1;if(D.p!=null){const[X,Y]=world(e);$('#tmp').setAttribute('d',curve(D.n.x,py(D.n,+D.p),X,Y))}else if(D.inNode){const[X,Y]=world(e);const n=N[D.inNode];$('#tmp').setAttribute('d',curve(n.x+W,n.y+33,X,Y))}else if(D.n){D.n.x+=dx/V.z;D.n.y+=dy/V.z;redraw()}else{V.x+=dx;V.y+=dy;view()}};
 cv.onpointerup=cv.onpointercancel=e=>{if(!P.delete(e.pointerId))return;const d=D;if(!d||P.size)return;D=null;if(d.pinch)return;if(e.type=='pointercancel'){draw();return}if(d.p!=null&&d.m){const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.nd');if(t&&t.dataset.n!=d.n.id&&N[t.dataset.n].k!='start'){const o=d.n.out[d.p];if(!tgs(o).includes(t.dataset.n))o.to.push(t.dataset.n)}draw();if(!t)suggest(d.n,+d.p,e)}else if(d.inNode&&d.m){const pt=document.elementFromPoint(e.clientX,e.clientY)?.closest('.pt');if(pt&&pt.dataset.p!=null){const src=pt.closest('.nd');if(src&&src.dataset.n&&src.dataset.n!=d.inNode&&N[src.dataset.n]){const o=N[src.dataset.n].out[+pt.dataset.p];if(o&&!tgs(o).includes(d.inNode))o.to.push(d.inNode)}}else{const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.nd');if(t&&t.dataset.n&&t.dataset.n!=d.inNode&&N[t.dataset.n]?.out?.length){const o=N[t.dataset.n].out[0];if(o&&!tgs(o).includes(d.inNode))o.to.push(d.inNode)}}draw()}else if(!d.m){if(d.edge){popup(d.edge,e);return}$('#pop').style.display='none';document.body.classList.remove('lib');sel=d.n?d.n.id:null;tab='set';draw();panel();sheet(sel?'ins':'')}};
-cv.onwheel=e=>{if(e.target.closest('#tg,#pop,#pg'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||(!e.deltaX&&Math.abs(e.deltaY)>=50))zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top);else{V.x-=e.deltaX;V.y-=e.deltaY;view()}};
+cv.onwheel=e=>{if(e.target.closest('#tg,#ai,#pop,#pg'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||(!e.deltaX&&Math.abs(e.deltaY)>=50))zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top);else{V.x-=e.deltaX;V.y-=e.deltaY;view()}};
 addEventListener('resize',view);
 let val={},H=[],hi=-1;
 const SVARS=['first_name','user_id','start_arg'];
@@ -366,7 +468,7 @@ function template(t){const L={shop:[['msg','به فروشگاه خوش آمدی�
 let TAB='ed',SET={speed:900,pat:'dots'};
 function applySet(){speed=SET.speed;document.body.classList.remove('p-dots','p-grid','p-plain');document.body.classList.add('p-'+SET.pat);try{localStorage.setItem('bot7set',JSON.stringify(SET))}catch{}}
 function pgTop(c,p,t,s){return `<div class="pgt"><span class="ic" style="--c:${c}">${ico(p)}</span><div class="tt"><b>${t}</b><span>${s}</span></div></div>`}
-function setTab(t){TAB=t;if(t!='ed'){stop();sheet();document.body.classList.remove('lib')}$('#cv').classList.toggle('pg',t!='ed');document.body.classList.toggle('pg',t!='ed');document.querySelectorAll('#tabs .tb').forEach(b=>b.classList.toggle('on',b.dataset.t==t));const pg=$('#pg');if(t=='ed'){pg.hidden=true;pg.innerHTML='';view();return}pg.hidden=false;pg.scrollTop=0;if(t=='dash'){renderDash();srv('list').then(r=>{if(!r.error){LIST=r.projects||[];STATS=r.stats||{};if(TAB=='dash')renderDash()}})}else renderSet()}
+function setTab(t){TAB=t;if(t!='ed'){stop();sheet();aiClose();document.body.classList.remove('lib')}$('#cv').classList.toggle('pg',t!='ed');document.body.classList.toggle('pg',t!='ed');document.querySelectorAll('#tabs .tb').forEach(b=>b.classList.toggle('on',b.dataset.t==t));const pg=$('#pg');if(t=='ed'){pg.hidden=true;pg.innerHTML='';view();return}pg.hidden=false;pg.scrollTop=0;if(t=='dash'){renderDash();srv('list').then(r=>{if(!r.error){LIST=r.projects||[];STATS=r.stats||{};if(TAB=='dash')renderDash()}})}else renderSet()}
 let STATS={};
 function avatar(name,img){const s=String(name||'').trim(),cp=s?[...s][0]:'؟';return `<span class="av">${esc(cp)}${img?`<img src="${esc(img)}" alt="" onerror="this.remove()">`:''}</span>`}
 function userInfo(){const U=TG?.initDataUnsafe?.user||{};return {name:[U.first_name,U.last_name].filter(Boolean).join(' ')||'ربات‌ساز',username:U.username||'',photo:U.photo_url||''}}
@@ -412,10 +514,10 @@ function setNet(s){const was=NET;NET=s;paintNet(s);if(s=='ok'&&was!='ok')recover
 function recover(){if(REC)return;REC=true;setTimeout(async()=>{try{if(!INIT)await boot();else{if(PID&&snap()!=sent)flush();if(TAB=='dash')refreshDash()}}catch{}finally{REC=false}},0)}
 async function ping(manual){if(BUSY&&!manual)return NET=='ok';if(document.hidden&&!manual)return NET=='ok';BUSY=true;const was=NET,c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch('/api/ping',{method:'GET',cache:'no-store',signal:c.signal});const j=await r.json();if(r.ok&&j&&j.ok){clearTimeout(t);BUSY=false;setNet('ok');if(manual&&was!='ok')toast('سرور وصل شد');return true}}catch{}clearTimeout(t);BUSY=false;setNet('off');if(manual)toast('سرور وصل نیست. اینترنت یا VPN را بررسی کنید');return false}
 async function boot(){if(BOOTING||INIT)return;BOOTING=true;const r=await srv('list');BOOTING=false;if(r.error)return toast(r.error);INIT=true;LIST=r.projects||[];STATS=r.stats||{};const p=LIST.find(x=>x.editable);p?srvOpen(p.id):LIST.length?srvMenu():srvNew('ربات من')}
-async function srv(a,d={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Init-Data':TG?.initData||''},body:JSON.stringify(d),signal:c.signal});const j=await r.json().catch(()=>({error:'پاسخ سرور نامعتبر بود'}));if(!r.ok)return{error:j.error||('خطای سرور '+r.status)};if(NET!='ok')setNet('ok');return j}catch(e){if(NET!='off')setNet('off');return{error:e.name=='AbortError'?'سرور جواب نداد؛ دوباره تلاش می‌شود':'ارتباط با سرور برقرار نشد'}}finally{clearTimeout(t)}}
+async function srv(a,d={},ms=15000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Init-Data':TG?.initData||''},body:JSON.stringify(d),signal:c.signal});const j=await r.json().catch(()=>({error:'پاسخ سرور نامعتبر بود'}));if(!r.ok)return{error:j.error||('خطای سرور '+r.status)};if(NET!='ok')setNet('ok');return j}catch(e){if(NET!='off')setNet('off');return{error:e.name=='AbortError'?'سرور جواب نداد؛ دوباره تلاش می‌شود':'ارتباط با سرور برقرار نشد'}}finally{clearTimeout(t)}}
 function flush(){clearTimeout(timer);queue=queue.then(async()=>{const j=snap(),id=PID;if(!id||j==sent)return true;const r=await srv('save',{id,graph:JSON.parse(j)});if(r.error){if(NET=='ok')toast(r.error);return false}sent=j;return true});return queue}
-const localCommit=commit;commit=function(){localCommit();if(PID&&snap()!=sent){clearTimeout(timer);timer=setTimeout(flush,800)}};
-function srvShow(r){PROJ=r.project;PID=PROJ.id;stop();restore(JSON.stringify(r.graph));sent=snap();H=[sent];hi=0;sel=null;$('header b').textContent=PROJ.name;$('header span').textContent=PROJ.live?'@'+PROJ.bot+' فعال':'پیش‌نویس';sheet();draw();fit()}
+const localCommit=commit;commit=function(){const b=snap();localCommit();if(snap()!=b&&AIUNDO){AIUNDO=false;const u=$('#aiundo');if(u)u.remove()}if(PID&&snap()!=sent){clearTimeout(timer);timer=setTimeout(flush,800)}};
+function srvShow(r){PROJ=r.project;PID=PROJ.id;stop();aiClose();AISEQ++;AIUNDO=false;AIREQ=0;restore(JSON.stringify(r.graph));sent=snap();H=[sent];hi=0;sel=null;$('header b').textContent=PROJ.name;$('header span').textContent=PROJ.live?'@'+PROJ.bot+' فعال':'پیش‌نویس';sheet();draw();fit()}
 async function srvOpen(id){await flush();const r=await srv('open',{id});r.error?toast(r.error):srvShow(r)}
 async function srvNew(name){await flush();const g={N:{n1:{id:'n1',k:'start',x:0,y:0,text:'/start',out:[{t:'',to:'n2'}]},n2:{id:'n2',k:'msg',x:-250,y:0,text:'سلام! خوش آمدید',out:[{t:'',to:null}]}},seq:2};const r=await srv('new',{name,graph:g});if(r.error)return toast(r.error);srvShow(r);LIST.unshift(r.project)}
 async function srvMenu(){const r=await srv('list');if(r.error)return toast(r.error);LIST=r.projects||[];STATS=r.stats||{};sel=null;draw();IBMODE='menu';

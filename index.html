@@ -26,12 +26,12 @@ path.e{fill:none;stroke:#4e5d7a;stroke-width:1.4;pointer-events:none}path.h{fill
 .lh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.lg{display:grid;gap:2px}.li{display:flex;gap:8px;align-items:center;width:100%;text-align:right;padding:5px 6px;margin-bottom:3px}#lib .li{border-color:transparent;margin:0}#lib .li:hover{background:var(--s2)}
 .ghost{position:fixed;pointer-events:none;z-index:9;width:150px;background:var(--s2);transform:translate(-50%,-50%)}
 #ins{display:none;overflow:auto;min-height:0;padding:12px;border-width:0 1px 0 0;border-radius:0}#ins.open{display:block}body.side{grid-template-columns:minmax(0,1fr) 300px}
-h3{font-size:11px;font-weight:500;color:var(--m);margin:14px 0 6px}label{display:block;color:var(--m);margin:10px 0;font-size:11px}input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--l);border-radius:8px;padding:7px 9px;color:var(--t);font-size:13px}textarea{height:84px;resize:vertical}.row{display:flex;gap:6px;margin:6px 0;align-items:center}.chip{direction:ltr;font-size:11px}.mob{display:none}
+h3{font-size:11px;font-weight:500;color:var(--m);margin:14px 0 6px}label{display:block;color:var(--m);margin:10px 0;font-size:11px}input,textarea,select{width:100%;background:var(--bg);border:1px solid var(--l);border-radius:8px;padding:7px 9px;color:var(--t);font-size:13px}textarea{height:84px;resize:vertical}.row{display:flex;gap:6px;margin:6px 0;align-items:center}.chip{direction:ltr;font-size:11px}
 #tg{position:absolute;left:10px;bottom:52px;width:260px;height:min(360px,calc(100% - 62px));display:none;flex-direction:column;overflow:hidden;z-index:4}#tg.open{display:flex}#tg.big{width:300px;height:calc(100% - 62px)}#tg header{display:flex;align-items:center;gap:4px;padding:5px 8px;border-bottom:1px solid var(--l)}#tg header b{flex:1}#tg header button{border:0;padding:2px 7px}#tg .row{padding:0 6px}#tg .row button{flex:none}
 #chat{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:5px}.m{background:var(--s2);padding:4px 10px;border-radius:11px;align-self:flex-end;max-width:88%;white-space:pre-wrap;unicode-bidi:plaintext;text-align:right}.m.me{background:#263247;align-self:flex-start}#vars{color:var(--a);padding:0 10px;font-size:11px}
 #pop{position:absolute;display:none;width:170px;max-height:250px;overflow:auto;padding:5px;z-index:6}#pop button{display:block;width:100%;border:0;text-align:right}
 @media(max-width:820px){body.side{grid-template-columns:minmax(0,1fr)}body>header>span{font-size:0}body>header{gap:4px;padding:0 6px}body>header>b{max-width:64px}body>header button{padding:4px 7px}#map{display:none}
-#ins,#lib{position:fixed;inset:auto 6px calc(6px + env(safe-area-inset-bottom)) 6px;width:auto;max-height:52dvh;border-width:1px;border-radius:14px;z-index:7}#lib{top:auto}.lg{grid-template-columns:1fr 1fr}.mob{display:inline-block;float:left}
+#ins,#lib{position:fixed;inset:auto 6px calc(6px + env(safe-area-inset-bottom)) 6px;width:auto;max-height:52dvh;border-width:1px;border-radius:14px;z-index:7}#lib{top:auto}.lg{grid-template-columns:1fr 1fr}
 input,textarea,select{font-size:16px}#tg,#tg.big{left:6px;right:6px;width:auto;height:45%}#tg.big{height:calc(100% - 62px)}body.side #tg,body.lib #tg,body.side #tg.open+#tgx,body.lib #tg.open+#tgx,body.side .tools,body.lib .tools{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 body{grid-template-rows:42px minmax(0,1fr);font-size:12px}button,select{padding:2px 8px;border-radius:7px}#more summary{padding:2px 8px}#more>div{top:30px}
@@ -55,8 +55,15 @@ body{grid-template-rows:56px minmax(0,1fr)}body>header{gap:6px;padding:0 10px}
 body>header .hb{height:36px;min-width:36px;flex:none;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 11px;border:1px solid var(--l);border-radius:10px;font-size:12px;line-height:1}
 body>header .go{background:var(--a);border-color:var(--a);color:#0b0d12;padding:0 14px}body>header .go:hover{background:#fff}
 body>header svg.i{width:15px;height:15px}
-#chk{color:#35e0a1;background:#35e0a114;border-color:transparent!important}#chk.warn{color:#ffb347;background:#ffb34718}#chk b{font-size:11.5px}
-#net{display:flex;align-items:center;gap:5px;height:36px;flex:none;padding:0 9px;border:1px solid transparent;border-radius:10px;color:var(--m);font-size:10.5px;line-height:1;background:#ffb34718}#net i{width:7px;height:7px;border-radius:50%;background:#ffb347;flex:none}#net b{font-size:10.5px;font-weight:500;white-space:nowrap}#net.ok{color:#35e0a1;background:#35e0a114}#net.ok i{background:#35e0a1;box-shadow:0 0 7px #35e0a1aa}#net.off{color:#ff6b81;background:#ff6b8114}#net.off i{background:#ff6b81}#net.wait i{animation:netb 1s infinite}@keyframes netb{50%{opacity:.25}}@media(max-width:400px){#net{padding:0 6px}#net b{font-size:9.5px}}
+#stat{display:flex;align-items:center;gap:5px;height:36px;flex:none;padding:0 9px;border:1px solid var(--l);border-radius:10px;background:#121722;color:var(--m);font-size:10.5px;line-height:1}
+#stat .sdot{display:flex;flex-direction:column;gap:3px;flex:none}
+#stat .sdot i{display:block;width:7px;height:7px;border-radius:50%;background:#ffb347}
+#stat #ed{background:#35e0a1}#stat #ed.on{background:#ffb347;box-shadow:0 0 7px #ffb34780}
+#stat b{font-size:10.5px;font-weight:500;white-space:nowrap}
+#stat.ok{color:#35e0a1}#stat.ok #sd{background:#35e0a1;box-shadow:0 0 7px #35e0a1aa}
+#stat.off{color:#ff6b81}#stat.off #sd{background:#ff6b81}
+#stat.wait #sd{animation:netb 1s infinite}@keyframes netb{50%{opacity:.25}}
+@media(max-width:400px){#stat{padding:0 7px}#stat b{font-size:9.5px}}
 #more{position:relative;flex:none}#more summary{width:36px;padding:0!important;list-style:none}#more summary::-webkit-details-marker{display:none}#more summary svg{stroke-width:3}
 #more>div{position:absolute;left:0;top:42px;width:184px;display:grid;gap:1px;padding:5px;background:var(--s);border:1px solid var(--l);border-radius:12px;box-shadow:0 12px 30px #000a}
 #more>div button{display:flex;align-items:center;gap:9px;height:36px;border:0;padding:0 9px;text-align:right}#more hr{border:0;border-top:1px solid var(--l);margin:4px 2px}
@@ -137,19 +144,20 @@ body.pg>header{display:none}body.pg{grid-template-rows:minmax(0,1fr)}
 .seg button.on{background:#1b2231;color:var(--t);border-color:#3f4759}
 .hint{margin-top:7px;font-size:10px;line-height:1.8;color:var(--m)}
 @media(max-width:420px){.st{grid-template-columns:repeat(2,1fr)}#pg .pgw{padding:9px 8px 84px}}
-/* richer block panel, output editor, tree view */
+/* richer block panel, output editor, checks */
 .ob{border:1px solid var(--l);border-radius:10px;padding:5px;margin:4px 0;background:#0b0f19}
 .ob .row{margin:0 0 3px}.ob .row:last-child{margin:0}
 .ob input,.ob select{min-width:0;flex:1}.ob .row button{flex:none;padding:2px 8px}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.chips button{font-size:10px;padding:1px 7px}
 .acts{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 8px}.acts h3{margin:0}
 details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}details.advd summary{cursor:pointer;color:var(--m);font-size:11px;user-select:none;margin-bottom:4px}
-.tg2{border:1px solid var(--l);border-radius:10px;padding:3px;margin-bottom:6px;background:#0f142066}
-.tn{display:flex;align-items:center;gap:6px;width:100%;border:0;border-radius:8px;padding:4px 6px;margin:1px 0;text-align:right;font-size:11px;color:var(--t);line-height:1.6}
-.tn:hover{background:var(--s2)}
-.tn .ic{width:22px;height:22px;border-radius:7px}.tn .ic svg{width:12px;height:12px}
-.tn b{font-weight:500}.tn em{font-style:normal;color:var(--m);font-size:9.5px;margin-right:auto}
-.tn.loop{opacity:.55}
+.cntb{font-size:10px;line-height:1;padding:4px 8px;border-radius:10px;background:#35e0a114;color:#35e0a1;white-space:nowrap}.cntb.warn{background:#ffb34718;color:#ffb347}
+.okmsg{color:#35e0a1;padding:4px 2px}
+.iss{display:flex;align-items:center;gap:8px;width:100%;text-align:right;padding:7px 8px;margin-bottom:5px;border:1px solid var(--l);border-radius:10px;background:#0b0f19}
+.iss:hover{background:var(--s2);border-color:#3f4759}
+.iss .ic{width:28px;height:28px;border-radius:8px}.iss .ic svg.i{width:14px;height:14px}
+.iss .pm{flex:1;min-width:0}.iss .pm b{display:block;font-weight:500;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .pm small{display:block;color:#ffb347;font-size:10px;line-height:1.8}
+.iss .cn{flex:none;min-width:22px;height:22px;padding:0 6px;display:grid;place-items:center;border-radius:11px;background:#ffb3471f;color:#ffb347;font-size:10px}
 /* pinned corner toolbar for the block panel; sits outside the scrolling box */
 #insbar{position:fixed;display:flex;align-items:center;gap:2px;padding:3px;z-index:8;direction:rtl;background:#0e1118f2;border:1px solid #2a3142;border-radius:12px;box-shadow:0 10px 24px #000a}
 #insbar button{width:32px;height:32px;padding:0;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;font-size:14px;line-height:1}
@@ -157,7 +165,7 @@ details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}detail
 #insbar button.danger{color:#ff6b81}
 #insbar button svg.i{width:16px;height:16px}
 </style>
-<header><div id="brand"><b>نیلوفر</b><span>ربات ثبت‌نام آکادمی (پیش‌نویس)</span></div><button id="chk" class="hb" onclick="sel=null;draw();panel();sheet('ins')" aria-label="بررسی ربات"></button><button id="net" onclick="ping(1)" title="وضعیت سرور" aria-label="وضعیت سرور"><i></i><b>در حال اتصال…</b></button><button class="hb" onclick="openTest()"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>تست</button><button class="hb go" onclick="srvPublish()">انتشار</button><details id="more"><summary class="hb" aria-label="بیشتر"><svg class="i" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></summary><div onclick="this.parentNode.open=false"><button onclick="srvMenu()"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01"/></svg>ربات‌ها و توکن</button><button onclick="template('shop')"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg>قالب فروشگاه</button><button onclick="template('book')"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4"/></svg>قالب نوبت‌دهی</button><hr><button onclick="$('#file').click()"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 20h14"/></svg>ورود فایل</button><button onclick="save()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>خروجی فایل</button></div></details><input id="file" type="file" accept=".json" hidden onchange="load(this)"></header>
+<header><div id="brand"><b>نیلوفر</b><span>ربات ثبت‌نام آکادمی (پیش‌نویس)</span></div><button id="stat" class="hb wait" onclick="sel=null;draw();panel();sheet('ins')" title="وضعیت سرور" aria-label="وضعیت سرور و خطاها"><span class="sdot"><i id="sd"></i><i id="ed"></i></span><b id="st">متصل</b></button><button class="hb" onclick="openTest()"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>تست</button><button class="hb go" onclick="srvPublish()">انتشار</button><details id="more"><summary class="hb" aria-label="بیشتر"><svg class="i" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></summary><div onclick="this.parentNode.open=false"><button onclick="srvMenu()"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01"/></svg>ربات‌ها و توکن</button><button onclick="template('shop')"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg>قالب فروشگاه</button><button onclick="template('book')"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4"/></svg>قالب نوبت‌دهی</button><hr><button onclick="$('#file').click()"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 20h14"/></svg>ورود فایل</button><button onclick="save()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>خروجی فایل</button></div></details><input id="file" type="file" accept=".json" hidden onchange="load(this)"></header>
 <aside id="lib"></aside><main id="cv"><nav id="tabs" role="tablist"><button class="tb on" data-t="ed" onclick="setTab('ed')" aria-label="ادیتور"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-3-3L5 17zM14 6l4 4"/></svg><i>ادیتور</i></button><button class="tb" data-t="dash" onclick="setTab('dash')" aria-label="داشبورد"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg><i>داشبورد</i></button><button class="tb" data-t="set" onclick="setTab('set')" aria-label="تنظیمات"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg><i>تنظیمات</i></button></nav><section id="pg" hidden></section><div id="w"></div><svg id="map"></svg><div id="pop"></div><div id="tg"><div id="chat"></div><div id="vars"></div><div id="cmds"></div><div class="row"><button class="send" onclick="say()">ارسال</button><input id="say" placeholder="دستور یا پیام…" autocomplete="off" dir="auto" onkeydown="if(event.key=='Enter')say()"></div></div><button id="tgx" onclick="stop()" aria-label="بستن">✕</button><button id="libbtn" onclick="toggleLib()" title="بلوک‌ها" aria-label="بلوک‌ها"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></button><div class="tools"><button onclick="zoom(1.2)" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button onclick="zoom(.83)" title="کوچک‌نمایی" aria-label="کوچک‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button onclick="fit()" title="نمایش کل" aria-label="نمایش کل"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button onclick="arrange();commit()" title="مرتب‌کردن" aria-label="مرتب‌کردن"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3"/></svg></button><button onclick="hist(-1)" title="واگرد" aria-label="واگرد"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button onclick="hist(1)" title="ازنو" aria-label="ازنو"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button></div></main><aside id="ins"></aside><div id="insbar" role="toolbar" aria-label="ابزارهای بلوک" hidden><button id="ibClose" onclick="sheet()" title="بستن" aria-label="بستن">✕</button><button id="ibDup" onclick="dup()" title="تکثیر" aria-label="تکثیر"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h6v6M4 4v6h6V4zM14 14h6v6h-6z"/></svg></button><button id="ibDel" class="danger" onclick="del()" title="حذف" aria-label="حذف"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg></button></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
@@ -166,6 +174,7 @@ const T={start:['دستور','#35e0a1','M7 4l13 8-13 8z','محرک'],msg:['پی�
 const SN={start:'شروع',msg:'پیام',media:'رسانه',menu:'منو',ask:'سؤال',cond:'شرط',branch:'انشعاب',set:'متغیر',save:'ذخیره',load:'خواندن',erase:'حذف',api:'API',delay:'مکث',note:'اعلان',sub:'زیرمسیر',join:'عضویت'};
 const STY=[['','بدون رنگ'],['success','سبز'],['primary','آبی'],['danger','قرمز']];
 let N={},seq=0,sel=null,V={x:0,y:0,z:1},cur=null,log=[],tab='set',hot=[],act=new Set();
+let NET='wait',INIT=false,BOOTING=false,REC=false,BUSY=false,ERRN=0;
 const DEF={start:[''],msg:[''],media:[''],menu:['گزینه ۱','گزینه ۲'],ask:[''],cond:['بله','خیر'],branch:['حالت ۱','بقیه'],set:[''],save:[''],load:['پیدا شد','خالی بود'],erase:[''],api:['موفق','ناموفق'],delay:[''],note:[''],sub:['زیرمسیر','بعد از آن'],join:['']};
 const tgs=o=>Array.isArray(o?.to)?o.to:(o?.to?[o.to]:[]);
 function normG(){for(const n of Object.values(N)){if(!Array.isArray(n.out))n.out=[];for(const o of n.out)o.to=Array.isArray(o.to)?o.to.filter(t=>N[t]):(o.to&&N[o.to]?[o.to]:[])}}
@@ -194,7 +203,6 @@ function addChip(k,v){const n=N[sel];if(!n)return;const cur=n[k]??'';const add=k
 function addOut(){const n=N[sel];if(!n||n.out.length>=20)return;n.out.push({t:'گزینه تازه',to:[]});draw();panel()}
 function addCase(){const n=N[sel];if(!n||n.out.length>=9)return;n.out.splice(n.out.length-1,0,{t:'مقدار '+n.out.length,to:[]});draw();panel()}
 function rmOut(i){const n=N[sel];if(!n)return;if(n.k=='branch'&&i>=n.out.length-1)return;if(n.k=='menu'&&n.out.length<=1)return;n.out.splice(i,1);draw();panel()}
-function pickNode(id){sel=id;sheet();focusNode(id)}
 let IBMODE='';
 function syncInsBar(){
 const bar=$('#insbar');if(!bar)return;const on=$('#ins').classList.contains('open')&&document.body.classList.contains('side');bar.hidden=!on||!IBMODE;if(bar.hidden)return;
@@ -206,7 +214,11 @@ else{const top=r.top-44;bar.style.left=r.left+'px';bar.style.top=(top>=4?top:Mat
 bar.style.right='auto';bar.style.bottom='auto'}
 function panel(){
 const n=N[sel],I=issues();IBMODE=n?'node':'check';let h='';
-if(!n){h+='<div class="acts"><h3>بررسی ربات</h3><button onclick="treeView()">🌳 درخت ربات</button></div>'+(I.length?I.map(([id,m])=>`<button class="li" onclick="focusNode('${id}')">⚠ ${esc(tinfo(N[id])[0])}: ${esc(m)}</button>`).join(''):'<p>مشکلی پیدا نشد ✅</p>')+'<p style="margin-top:16px;color:var(--m)">برای افزودن بلوک وسط مسیر یا حذف اتصال، روی خط بزنید. هر بلوک می‌تواند چند ورودی داشته باشد و از هر خروجی هم می‌توانید چند خط بکشید؛ همه با هم اجرا می‌شوند.</p>';$('#ins').innerHTML=h;syncInsBar();return}
+if(!n){
+const gs=[],gm=new Map();for(const [id,m] of I){let g=gm.get(id);if(!g){g={id,ms:[]};gm.set(id,g);gs.push(g)}if(!g.ms.includes(m))g.ms.push(m)}
+h+='<div class="acts"><h3>بررسی ربات</h3>'+(I.length?`<span class="cntb warn">${I.length.toLocaleString('fa')} خطا</span>`:'<span class="cntb">بدون خطا</span>')+'</div>';
+h+=gs.map(g=>{const b=N[g.id],ti=tinfo(b);return `<button class="iss" onclick="focusNode('${g.id}')"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><span class="pm"><b>${esc(b.title||ti[0])}</b><small>${g.ms.map(esc).join(' • ')}</small></span><span class="cn">${g.ms.length.toLocaleString('fa')}</span></button>`}).join('')||'<p class="okmsg">مشکلی پیدا نشد ✅</p>';
+h+='<p style="margin-top:16px;color:var(--m)">برای افزودن بلوک وسط مسیر یا حذف اتصال، روی خط بزنید. هر بلوک می‌تواند چند ورودی داشته باشد و از هر خروجی هم می‌توانید چند خط بکشید؛ همه با هم اجرا می‌شوند.</p>';$('#ins').innerHTML=h;syncInsBar();return}
 const ti=tinfo(n);
 h+=`<div class="row" style="--c:${ti[1]};align-items:center"><span class="ic">${ico(ti[2])}</span><b>${esc(n.title||ti[0])}</b></div>`+I.filter(x=>x[0]==sel).map(x=>`<p style="color:#ffb347">⚠ ${esc(x[1])}</p>`).join('');
 h+=pForm(n);
@@ -239,20 +251,6 @@ if(k=='note')return ta('متن خبر برای مدیر','text','متن خبر')
 if(k=='sub')return '<p class="hint">مسیر «زیرمسیر» اجرا می‌شود و بعد ادامه از «بعد از آن» می‌رود.</p>';
 if(k=='join')return f('کانال یا گروه','target','@channel یا شناسه','ltr')+ta('پیام هنگام عدم عضویت (اختیاری)','text','برای ادامه عضو شوید')+chips('text')+'<p class="hint">شناسه‌ی عددی برای کانال خصوصی. کاربر با «عضو شدم» دوباره بررسی می‌شود.</p>';
 return ''}
-function treeView(){
-IBMODE='tree';let h='<div class="acts"><h3>🌳 ساختار درختی ربات</h3><button onclick="panel()">بررسی</button></div>';
-const seenAll=new Set();
-const walk=(id,depth,seen,port)=>{const n=N[id];if(!n||depth>16)return '';const ti=tinfo(n);
- if(seen.has(id))return `<div class="tn loop" style="padding-right:${depth*12+10}px">↺ ${esc(n.title||ti[0])} ${n.id.slice(1)}</div>`;
- seenAll.add(id);const s2=new Set(seen);s2.add(id);
- let out=`<button class="tn" style="padding-right:${depth*12+10}px" onclick="pickNode('${id}')"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><b>${esc(n.title||ti[0])}</b>${port?`<em>${esc(port)}</em>`:''}</button>`;
- for(const o of n.out)for(const t of tgs(o))if(N[t])out+=walk(t,depth+1,s2,o.t||'')
- return out};
-for(const s of Object.values(N).filter(n=>n.k=='start'))h+=`<div class="tg2">${walk(s.id,0,new Set(),'')}</div>`;
-const loose=Object.values(N).filter(n=>!seenAll.has(n.id));
-if(loose.length){let rest='';for(const n of loose)rest+=walk(n.id,0,new Set(),'');h+='<h3>بلوک‌های جدا از شروع</h3><div class="tg2">'+rest+'</div>'}
-if(!Object.keys(N).length)h+='<p class="hint">هنوز بلوکی نیست.</p>';
-$('#ins').innerHTML=h;syncInsBar()}
 function sheet(id){const o=id=='ins';$('#ins').classList.toggle('open',o);document.body.classList.toggle('side',o);if(o)document.body.classList.remove('lib');syncInsBar();requestAnimationFrame(()=>{const n=N[sel];if(o&&n&&innerWidth<821){V.x=$('#cv').clientWidth/2-(n.x+94)*V.z;V.y=$('#cv').clientHeight*.22-(n.y+33)*V.z}view()})}
 function toggleLib(){if(TAB!='ed')return;const open=!document.body.classList.contains('lib');if(open)sheet();document.body.classList.toggle('lib',open)}
 function add(k){const s=N[sel],r=$('#cv').getBoundingClientRect();let i=-1;if(s&&s.k!='adv'){const ord=s.k=='branch'?s.out.map((_,x)=>s.out.length-1-x):s.out.map((_,x)=>x);for(const x of ord)if(!tgs(s.out[x]).length){i=x;break}}
@@ -326,8 +324,9 @@ for(const n of Object.values(N)){const k=n.k;if(!seen.has(n.id))r.push([n.id,'ا
  if(k=='sub'&&!tgs(n.out[0]).length)r.push([n.id,'زیرمسیر وصل نیست']);
  if(k=='media'&&!n.media)r.push([n.id,'رسانه انتخاب نشده']);
  if(k=='join'&&!String(n.target||'').trim())r.push([n.id,'کانال یا گروه خالی است']);
-}return r}
-function mark(){const I=issues();done.forEach(id=>$(`[data-n="${id}"]`)?.classList.add('ok'));I.forEach(([id])=>$(`[data-n="${id}"]`)?.classList.add('bad'));const k=$('#chk');k.classList.toggle('warn',!!I.length);k.innerHTML=I.length?ico('M12 4l9 16H3zM12 10v4M12 17h.01')+'<b>'+I.length.toLocaleString('fa')+'</b>':ico('M5 12l5 5 9-10')}
+}const ord=flowOrder(),pos=new Map(ord.map((id,i)=>[id,i]));return r.map((x,i)=>({x,i})).sort((p,q)=>((pos.get(p.x[0])??1e9)-(pos.get(q.x[0])??1e9))||p.i-q.i).map(z=>z.x)}
+function flowOrder(){const seen=new Set(),q=Object.values(N).filter(n=>n.k=='start').map(n=>n.id),o=[];while(q.length){const id=q.shift();if(N[id]&&!seen.has(id)){seen.add(id);o.push(id);N[id].out.forEach(p=>q.push(...tgs(p)))}}for(const n of Object.values(N))if(!seen.has(n.id))o.push(n.id);return o}
+function mark(){const I=issues();ERRN=I.length;done.forEach(id=>$(`[data-n="${id}"]`)?.classList.add('ok'));I.forEach(([id])=>$(`[data-n="${id}"]`)?.classList.add('bad'));$('#ed')?.classList.toggle('on',!!ERRN);paintStatTitle()}
 function focusNode(id){sel=id;V.x=$('#cv').clientWidth/2-(N[id].x+94)*V.z;V.y=$('#cv').clientHeight/3-N[id].y*V.z;draw();panel()}
 function popup(edge,e){const p=$('#pop'),r=$('#cv').getBoundingClientRect();p.className='';p.innerHTML=`<button style="color:#ff6b81" onclick="cut('${edge}')">حذف اتصال</button>`+Object.entries(T).filter(([k])=>k!='start').map(([k,v])=>`<button onclick="between('${edge}','${k}')">＋ ${v[0]}</button>`).join('');p.style.cssText=`display:block;left:${Math.min(e.clientX-r.left,r.width-175)}px;top:${Math.max(5,Math.min(e.clientY-r.top,r.height-255))}px`}
 /* بلوک‌های مناسب برای ادامه‌ی هر نوع بلوک، به ترتیب کاربرد */
@@ -414,8 +413,8 @@ let PID=null,PROJ=null,LIST=[],sent='',timer=null,queue=Promise.resolve();
 const toast=t=>{const n=$('#note');n.textContent=t;n.hidden=false;clearTimeout(n.t);n.t=setTimeout(()=>n.hidden=true,3500)};
 window.addEventListener('unhandledrejection',e=>{console.error(e.reason);toast('یک خطای غیرمنتظره پیش آمد؛ دوباره تلاش کنید.')});
 document.body.insertAdjacentHTML('beforeend','<div id="note" hidden style="position:fixed;top:64px;left:12px;right:12px;z-index:10;background:#e8eaf0;color:#0b0d12;border-radius:12px;padding:8px 12px;text-align:center"></div><div id="dlg" onclick="if(event.target===this)dlgClose()"><div class="bx" id="dlgb"></div></div>');
-let NET='wait',INIT=false,BOOTING=false,REC=false,BUSY=false;
-function paintNet(s){const n=$('#net');if(!n)return;n.className=s;n.innerHTML=`<i></i><b>${s=='ok'?'متصل':s=='wait'?'در حال اتصال…':'قطع'}</b>`;n.title=s=='ok'?'سرور وصل است':s=='wait'?'در حال اتصال به سرور':'سرور وصل نیست. اینترنت یا VPN را بررسی کنید'}
+function paintNet(s){const n=$('#stat');if(!n)return;n.classList.remove('ok','wait','off');n.classList.add(s);$('#st').textContent=s=='ok'?'متصل':s=='wait'?'اتصال…':'قطع';$('#ed').classList.toggle('on',!!ERRN);paintStatTitle()}
+function paintStatTitle(){const n=$('#stat');if(!n)return;const e=ERRN?ERRN.toLocaleString('fa')+' خطا':'بدون خطا';n.title=(NET=='ok'?'سرور وصل است':NET=='wait'?'در حال اتصال به سرور':'سرور وصل نیست؛ اینترنت یا VPN را بررسی کنید')+' • '+e;n.setAttribute('aria-label','وضعیت سرور و خطاها؛ '+e)}
 function setNet(s){const was=NET;NET=s;paintNet(s);if(s=='ok'&&was!='ok')recover()}
 function recover(){if(REC)return;REC=true;setTimeout(async()=>{try{if(!INIT)await boot();else{if(PID&&snap()!=sent)flush();if(TAB=='dash')refreshDash()}}catch{}finally{REC=false}},0)}
 async function ping(manual){if(BUSY&&!manual)return NET=='ok';if(document.hidden&&!manual)return NET=='ok';BUSY=true;const was=NET,c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch('/api/ping',{method:'GET',cache:'no-store',signal:c.signal});const j=await r.json();if(r.ok&&j&&j.ok){clearTimeout(t);BUSY=false;setNet('ok');if(manual&&was!='ok')toast('سرور وصل شد');return true}}catch{}clearTimeout(t);BUSY=false;setNet('off');if(manual)toast('سرور وصل نیست. اینترنت یا VPN را بررسی کنید');return false}

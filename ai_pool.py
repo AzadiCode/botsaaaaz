@@ -85,11 +85,11 @@ def call(model, messages, timeout=90, on_part=None):
     return out
 
 
-def ask(messages, on_part=None):
+def ask(messages, on_part=None, timeout=90):
     last = RuntimeError("هیچ مدل فعالی نیست")
     for model in order()[:int(config.env("AI_MAX_MODEL_TRIES", "4"))]:
         try:
-            return call(model, messages, on_part=on_part)
+            return call(model, messages, timeout=timeout, on_part=on_part)
         except Exception as e:
             log.warning("ai model %s: %s", model, HEALTH[model]["error"])
             last = e

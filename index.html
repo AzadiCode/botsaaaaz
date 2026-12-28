@@ -156,7 +156,7 @@ const ico=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const T={start:['دستور','#35e0a1','M7 4l13 8-13 8z','محرک'],msg:['پیام','#5b8cff','M4 5h16v11H9l-5 4z','گفتگو'],menu:['منوی دکمه‌ای','#a77bff','M4 6h16M4 12h16M4 18h16','گفتگو'],ask:['پرسش','#37c6f4','M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18h.01','گفتگو'],cond:['شرط','#ffb347','M12 3l9 9-9 9-9-9z','منطق'],branch:['انشعاب','#ff9d5c','M6 5v14M6 12h5c3 0 3-6 6-6h3M6 12h5c3 0 3 6 6 6h3','منطق'],set:['متغیر','#7bd88f','M6 6l6 6-6 6M14 7h4M14 17h4','منطق'],save:['ذخیره داده','#2fd4b5','M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0M5 12c0 4 14 4 14 0','داده'],load:['خواندن داده','#5ac8fa','M4 7h6l2 2h8v10H4z','داده'],erase:['حذف داده','#ff6b81','M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12','داده'],api:['درخواست API','#f7d154','M8 8l-4 4 4 4M16 8l4 4-4 4','عملیات'],delay:['مکث','#94a3c4','M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z','عملیات'],note:['اعلان به مدیر','#ff6fae','M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4','عملیات'],sub:['زیرمسیر','#c792ff','M5 5h8v5H5zM5 14h8v5H5zM13 7h4v10h-4','عملیات']};
 const SN={start:'شروع',msg:'پیام',menu:'منو',ask:'سؤال',cond:'شرط',branch:'انشعاب',set:'متغیر',save:'ذخیره',load:'خواندن',erase:'حذف',api:'API',delay:'مکث',note:'اعلان',sub:'زیرمسیر'};
 const STY=[['','بدون رنگ'],['success','سبز'],['primary','آبی'],['danger','قرمز']];
-let N={},seq=0,sel=null,V={x:0,y:0,z:1},cur=null,log=[],tab='set',hot=[];
+let N={},seq=0,sel=null,V={x:0,y:0,z:1},cur=null,log=[],tab='set',hot=[],act=new Set();
 const DEF={start:[''],msg:[''],menu:['گزینه ۱','گزینه ۲'],ask:[''],cond:['بله','خیر'],branch:['حالت ۱','بقیه'],set:[''],save:[''],load:['پیدا شد','خالی بود'],erase:[''],api:['موفق','ناموفق'],delay:[''],note:[''],sub:['زیرمسیر','بعد از آن']};
 const tgs=o=>Array.isArray(o?.to)?o.to:(o?.to?[o.to]:[]);
 function normG(){for(const n of Object.values(N)){if(!Array.isArray(n.out))n.out=[];for(const o of n.out)o.to=Array.isArray(o.to)?o.to.filter(t=>N[t]):(o.to&&N[o.to]?[o.to]:[])}}
@@ -174,7 +174,7 @@ function txt(n){const k=n.k;if(k=='set')return (n.v||'?')+' '+(OPS[n.op||'set']|
 const NEWTXT={start:'/help',msg:'متن پیام',menu:'یک گزینه را انتخاب کنید',ask:'سؤال خود را بنویسید',cond:'',branch:'',set:'',save:'records',load:'records',erase:'records',api:'https://example.com',delay:'5',note:'اعلان تازه',sub:''};
 const backIdx=n=>n.k=='sub'?1:n.k=='branch'?n.out.length-1:0;
 function draw(){let E='',H='';for(const n of Object.values(N)){const ti=tinfo(n),t=n.title||ti[0],col=ti[1],many=n.out.length>1;n.out.forEach((o,x)=>{for(const k of tgs(o)){const q=N[k];if(q){const p=curve(n.x,py(n,x),q.x+W,q.y+33);E+=`<path class="h" data-e="${n.id}:${x}:${k}" d="${p}"/><path class="e ${hot.includes(n.id)&&hot.includes(q.id)?'live':''}" d="${p}"/>`}}});
-H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(ti[2])}</span><div><b>${esc(t)}</b><div class="tx" dir="auto">${esc(txt(n))}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
+H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id||act.has(n.id)?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(ti[2])}</span><div><b>${esc(t)}</b><div class="tx" dir="auto">${esc(txt(n))}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
 $('#w').innerHTML=`<svg>${E}<path id="tmp" class="e"/></svg>`+H;view();mark()}
 function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;$('#cv').style.backgroundPosition=`${V.x}px ${V.y}px,${V.x}px ${V.y}px`;const r=$('#cv').getBoundingClientRect(),all=Object.values(N),xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=all.map(n=>`<rect x="${n.x}" y="${n.y}" width="188" height="${hgt(n)}" rx="12" fill="${tinfo(n)[1]}"/>`).join('')+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`}
 function zoom(f,cx=$('#cv').clientWidth/2,cy=$('#cv').clientHeight/2){const z=Math.min(1.6,Math.max(.3,V.z*f));f=z/V.z;V={x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f,z};view()}
@@ -251,10 +251,13 @@ document.addEventListener('keydown',e=>{if(e.key=='Tab'&&!e.target.matches('inpu
 function chat(){const c=$('#chat'),n=N[cur];c.innerHTML=(log.length?'':'<p style="margin:auto;color:var(--m)">/start را بنویسید و ارسال کنید</p>')+log.map(([me,t])=>`<div class="m ${me?'me':''}">${esc(t)}</div>`).join('')+(waiting&&n?.k=='menu'?n.out.map((o,i)=>`<button onclick="pick(${i})">${esc(o.t)}</button>`).join(''):'');c.scrollTop=1e5;$('#vars').textContent=Object.entries(val).map(([k,v])=>k+': '+v).join(' | ');cmds()}
 function cmds(){const C=Object.values(N).filter(n=>n.k=='start'&&n.text.trim());$('#cmds').innerHTML=C.map(n=>{const c=n.text.trim();return `<button data-c="${esc(c)}" onclick="quick(this.dataset.c)">${esc(c)}</button>`}).join('')}
 function quick(c){$('#say').value=c;say()}
-async function step(id){const me=++runId;let k=0;waiting=false;const ret=[];while((N[id]||ret.length||par.length)&&k++<40){if(!N[id]){id=ret.pop()||par.pop();continue}const n=N[id];cur=id;hot.push(id);draw();chat();follow(n);if(!await wait(me))return;
+async function step(id){const me=++runId;asks=[];waiting=false;cur=null;hot=[];act=new Set();draw();chat();return branch(id,me,[])}
+async function branch(id,me,ret=[],k=0){
+ try{
+ while((N[id]||ret.length)&&k++<40){if(!N[id]){id=ret.pop();continue}const n=N[id];act.add(id);hot.push(id);draw();chat();follow(n);if(!await wait(me)||me!=runId)return;
  if(['msg','ask','menu'].includes(n.k))log.push([0,fill(n.text)]);if(n.k=='note')log.push([0,'🔔 '+fill(n.text)]);
- if(n.k=='ask'||n.k=='menu'){waiting=true;chat();return}
  let i=0;
+ if(n.k=='ask'||n.k=='menu'){const p=await askUser(id,n,me);if(p==null||me!=runId)return;i=p}
  if(n.k=='api'&&n.v)val[n.v]='داده نمونه';
  if(n.k=='load'&&n.v)val[n.v]='داده نمونه';
  if(n.k=='set'){const old=val[n.v],v=fill(n.text),op=n.op||'set';if(['add','sub','mul'].includes(op)){const a=NUM(old)??0,b=NUM(v)??0;val[n.v]=String(op=='add'?a+b:op=='sub'?a-b:a*b)}else if(op=='append')val[n.v]=String(old??'')+v;else val[n.v]=v;log.push([0,(n.v||'?')+' '+(OPS[op]||'=')+' '+val[n.v]])}
@@ -264,12 +267,13 @@ async function step(id){const me=++runId;let k=0;waiting=false;const ret=[];whil
  if(n.k=='save')log.push([0,'💾 ذخیره در '+(n.text||'records')]);
  if(n.k=='erase')log.push([0,'🗑 حذف از '+(n.text||'records')]);
  if(n.k=='sub'){const b=tgs(n.out[1]);if(b.length)ret.push(...b)}
- done.add(id);chat();const ts=tgs(n.out[i]),to=ts[0];await pulse(n,i,me,to);if(me!=runId)return;if(ts.length>1)par.push(...ts.slice(1));id=to}
-cur=null;hot=[];draw();chat()}
-function openTest(){if(TAB!='ed')setTab('ed');runId++;cur=null;waiting=false;log=[];hot=[];val={};done=new Set();par=[];sheet();$('#tg').classList.add('open');draw();chat()}
-function run(id){hot=[];par=[];done=new Set();val={};step(id)}
-function pick(i){if(!waiting)return;const n=N[cur],o=n.out[i];log.push([1,o.t]);go(n,i)}
-function say(){const x=$('#say').value.trim(),n=N[cur];if(!x)return;$('#say').value='';log.push([1,x]);const cmd=Object.values(N).find(q=>q.k=='start'&&q.text.trim()==x);if(cmd){waiting=false;chat();return run(cmd.id)}if(!waiting||n?.k!='ask'){if(!waiting&&x[0]=='/')log.push([0,'دستوری با این نام ساخته نشده']);return chat()}const re={num:/^[0-9۰-۹]+$/,tel:/^(09|۰۹)[0-9۰-۹]{9}$/,mail:/^\S+@\S+\.\S+$/}[n.type];if(re&&!re.test(x)){log.push([0,'پاسخ معتبر نیست، دوباره بفرستید']);return chat()}if(n.v)val[n.v]=x;go(n,0)}
+ done.add(id);chat();const ts=tgs(n.out[i]);if(ts.length){await Promise.all(ts.map(t=>pulse(n,i,me,t)));act.delete(id);if(me!=runId)return;for(const t of ts)if(N[t])branch(t,me,[...ret]);return}act.delete(id);id=null}
+ }finally{if(me==runId&&!act.size){cur=null;hot=[];draw();chat()}}
+}
+function openTest(){if(TAB!='ed')setTab('ed');runId++;cur=null;waiting=false;asks=[];log=[];hot=[];act=new Set();val={};done=new Set();sheet();$('#tg').classList.add('open');draw();chat()}
+function run(id){val={};done=new Set();return step(id)}
+function pick(i){if(!waiting||!asks.length)return;const n=asks[0].n,o=n.out[i];if(!o)return;log.push([1,o.t]);answer(i)}
+function say(){const x=$('#say').value.trim();if(!x)return;$('#say').value='';log.push([1,x]);const cmd=Object.values(N).find(q=>q.k=='start'&&q.text.trim()==x);if(cmd){waiting=false;cur=null;asks=[];chat();return run(cmd.id)}const a=asks[0];if(!waiting||!a||a.n.k!='ask'){if(!waiting&&x[0]=='/')log.push([0,'دستوری با این نام ساخته نشده']);return chat()}const n=a.n,re={num:/^[0-9۰-۹]+$/,tel:/^(09|۰۹)[0-9۰-۹]{9}$/,mail:/^\S+@\S+\.\S+$/}[n.type];if(re&&!re.test(x)){log.push([0,'پاسخ معتبر نیست، دوباره بفرستید']);return chat()}if(n.v)val[n.v]=x;answer(0)}
 const cv=$('#cv'),P=new Map();let D=null;
 const world=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-V.x)/V.z,(e.clientY-r.top-V.y)/V.z]};
 let raf=0;const redraw=()=>raf||=requestAnimationFrame(()=>{raf=0;draw()});
@@ -329,14 +333,17 @@ document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))re
 function save(){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([snap()],{type:'application/json'}));l.download='bot.json';l.click()}
 async function load(i){try{const j=await i.files[0].text(),o=JSON.parse(j);if(!o.N||!Object.keys(o.N).length)throw 0;restore(j);commit();fit()}catch{toast('فایل نامعتبر است')}i.value=''}
 try{const j=localStorage.getItem('bot7');if(j&&JSON.parse(j).N[a.id]){const o=JSON.parse(j);N=o.N;seq=o.seq;normG()}}catch{}
-let runId=0,speed=900,waiting=false,done=new Set(),par=[];
+let runId=0,speed=900,waiting=false,done=new Set(),asks=[];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function wait(me){await sleep(speed);return me==runId}
-async function go(n,i){waiting=false;done.add(n.id);chat();const me=++runId;draw();const ts=tgs(n.out[i]),to=ts[0];await pulse(n,i,me,to);if(me!=runId)return;if(!N[to]){cur=null;draw();return}if(ts.length>1)par.push(...ts.slice(1));step(to)}
-async function pulse(n,i,me,to){const p=$(`[data-e="${n.id}:${i}:${to}"]`);if(!p)return;const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',8);c.setAttribute('fill','#35e0a1');c.style.filter='drop-shadow(0 0 10px #35e0a1cc)';p.parentNode.append(c);const L=p.getTotalLength(),dur=speed*.6;for(let t=0;t<=dur&&me==runId;t+=25){const q=p.getPointAtLength(L*t/dur);c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);await sleep(25)}c.remove()}
-async function follow(n){const r=$('#cv'),x=r.clientWidth/2-(n.x+94)*V.z,y=r.clientHeight*(innerWidth<821?.32:.42)-(n.y+33)*V.z,x0=V.x,y0=V.y,me=runId;for(let i=1;i<=12&&me==runId&&!D;i++){const e=1-(1-i/12)**3;V.x=x0+(x-x0)*e;V.y=y0+(y-y0)*e;view();await sleep(22)}}
+function askUser(id,n,me){return new Promise(res=>{asks.push({id,n,me,res});nextAsk()})}
+function nextAsk(){while(asks.length&&asks[0].me!=runId)asks.shift();if(waiting||!asks.length)return;const a=asks[0];waiting=true;cur=a.id;chat();follow(a.n);draw()}
+function answer(port){const a=asks.shift();if(!a)return;waiting=false;cur=null;a.res(port);nextAsk()}
+function pulse(n,i,me,to){const p=$(`[data-e="${n.id}:${i}:${to}"]`);if(!p)return Promise.resolve();const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',8);c.setAttribute('fill','#35e0a1');c.style.filter='drop-shadow(0 0 10px #35e0a1cc)';p.parentNode.append(c);const L=p.getTotalLength(),dur=speed*.6;return new Promise(res=>{let t=0;const tick=()=>{if(me!=runId||t>dur){c.remove();return res()}const q=p.getPointAtLength(L*t/dur);c.setAttribute('cx',q.x);c.setAttribute('cy',q.y);t+=25;setTimeout(tick,25)};tick()})}
+let following=false;
+async function follow(n){if(following)return;following=true;const r=$('#cv'),x=r.clientWidth/2-(n.x+94)*V.z,y=r.clientHeight*(innerWidth<821?.32:.42)-(n.y+33)*V.z,x0=V.x,y0=V.y,me=runId;try{for(let i=1;i<=12&&me==runId&&!D;i++){const e=1-(1-i/12)**3;V.x=x0+(x-x0)*e;V.y=y0+(y-y0)*e;view();await sleep(22)}}finally{following=false}}
 
-function stop(){runId++;cur=null;waiting=false;hot=[];done=new Set();par=[];$('#tg').classList.remove('open');draw()}
+function stop(){runId++;cur=null;waiting=false;asks=[];hot=[];act=new Set();done=new Set();$('#tg').classList.remove('open');draw()}
 function template(t){const L={shop:[['msg','به فروشگاه خوش آمدید 🛍'],['ask','کد محصول را بفرستید','code'],['api','https://example.com/price','price'],['msg','قیمت: {price}'],['note','سفارش تازه: {code}']],book:[['msg','سلام! برای رزرو نوبت آماده‌ایم'],['ask','نام شما؟','name'],['ask','شماره موبایل؟','phone'],['save','bookings','name'],['msg','{name} عزیز، نوبت شما ثبت شد ✅']]}[t];if(!L)return;stop();N={};seq=0;let p=mk('start',0,0,'/start');for(const[k,x,v]of L){const n=mk(k,0,0,x);if(v)n.v=v;if(v=='phone')n.type='tel';p.out[0].to=[n.id];p=n}sel=null;arrange();panel();commit()}
 /* tabs: editor / dashboard / settings */
 let TAB='ed',SET={speed:900,pat:'dots'};

@@ -95,7 +95,10 @@ def keyboard(node, state, gvars):
             if b.get("url"):
                 line.append({"text": b["label"], "url": render(b["url"], state, gvars, escape=False), **look(b)})
             else:
-                line.append({"text": b["label"], "callback_data": f"b:{node['id']}:{i}:{j}", **look(b)})
+                nid = b.get("_nid") or node["id"]
+                ii = b.get("_i", i)
+                jj = b.get("_j", j)
+                line.append({"text": b["label"], "callback_data": f"b:{nid}:{ii}:{jj}", **look(b)})
         out.append(line)
     return {"inline_keyboard": out}
 
@@ -267,6 +270,42 @@ def run(nodes, start, state, gvars, io, stack=None):
             nxt = targets(node.get("next", {}).get(port))
             if node["type"] == "message" and not nxt and waits(node):
                 return
+            # ادغام اتصال‌های هم‌زمان: اگر یک خروجی چند مقصد داشته باشد
+            # و بعضی از آن‌ها بلوک‌های پیام/رسانه/منو باشند، همه در یک پیام ارسال می‌شوند.
+            msg_targets = [t for t in nxt if nodes.get(t) and nodes[t].get("type") == "message"]
+            if len(nxt) > 1 and msg_targets:
+                other_targets = [t for t in nxt if t not in msg_targets]
+                for t in other_targets:
+                    run(nodes, t, state, gvars, io, list(stack))
+                texts, media, buttons, collected = [], None, [], []
+                for t in msg_targets:
+                    cfg = nodes[t].get("cfg", {})
+                    txt = render(cfg.get("text", ""), state, gvars)
+                    if txt and str(txt).strip():
+                        texts.append(str(txt))
+                    if media is None and cfg.get("media"):
+                        media = cfg.get("media")
+                    for ii, row in enumerate(nodes[t].get("buttons") or []):
+                        new_row = []
+                        for jj, b in enumerate(row):
+                            nb = dict(b)
+                            nb["_nid"] = t
+                            nb["_i"] = ii
+                            nb["_j"] = jj
+                            new_row.append(nb)
+                        buttons.append(new_row)
+                    collected.extend(targets(nodes[t].get("next", {}).get("next")))
+                synth = {"id": msg_targets[0] if msg_targets else "merged", "type": "message", "cfg": {"text": "\n".join(texts) or "…"}, "buttons": buttons}
+                if media:
+                    synth["cfg"]["media"] = media
+                kb = keyboard(synth, state, gvars) if buttons else None
+                io.send(synth, synth["cfg"]["text"], kb)
+                for t in collected:
+                    run(nodes, t, state, gvars, io, list(stack))
+                if buttons:
+                    return
+                nid = None
+                continue
             pending.extend(nxt[1:])
             nid = nxt[0] if nxt else None
         io.error(nid, "سقف تعداد گام‌ها؛ احتمالاً حلقه")

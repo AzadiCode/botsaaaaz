@@ -2,12 +2,13 @@
 import os, re, time, json, hmac, hashlib
 from urllib.parse import parse_qsl
 from flask import request, send_file, jsonify
-import config, validate, publish
+from html import unescape
+import config, validate, publish, registry
 import db as store
 from tg import esc
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
-KINDS = {"start", "msg", "menu", "ask", "cond", "save", "api", "note"}
+KINDS = {"start", "msg", "menu", "ask", "cond", "save", "api", "note", "adv"}
 ANSWER = {"": "text", "num": "number", "tel": "phone", "mail": "email"}
 
 
@@ -27,15 +28,89 @@ def user_id(init):
         return None
 
 
-def compile_graph(g):
+TEXT = {"message": "text", "ask": "text", "notify": "text", "command": "command", "text": "match", "api": "url"}
+KIND = {"command": "start", "text": "start", "message": "msg", "ask": "ask", "condition": "cond", "api": "api", "notify": "note"}
+TYPES = {v: k for k, v in ANSWER.items() if k}
+
+
+def shown(b):
+    t, c = b["type"], b.get("cfg", {})
+    if t == "condition":
+        return str(c.get("rules", ""))
+    if t not in TEXT:
+        return registry.summary(b)
+    v = str(c.get(TEXT[t]) or "")
+    return "/" + v if t == "command" else v if "<" in v else unescape(v)
+
+
+def decompile(nodes):
+    """بخش‌های موتور → گراف مینی‌اپ. بخش اصلی با src نگه داشته می‌شود تا چیزی از دست نرود."""
+    N = {}
+    for nid, b in nodes.items():
+        t, c, nxt, ports = b["type"], b.get("cfg", {}), b.get("next", {}), registry.NODES[b["type"]]["ports"]
+        kind, outs = KIND.get(t, "adv"), []
+        if t == "message" and b.get("buttons"):
+            kind = "menu"
+            outs = [{"t": x["label"], "to": x.get("go"), "b": [i, j]}
+                    for i, row in enumerate(b["buttons"]) for j, x in enumerate(row)]
+        keep = [p for p in ports if nxt.get(p) or (p != "error" and kind != "menu")]
+        outs += [{"t": ports[p] if len(keep) > 1 or outs else "", "to": nxt.get(p), "p": p} for p in keep]
+        n = {"id": nid, "src": nid, "k": kind, "x": 0, "y": 0, "text": shown(b), "out": outs,
+             "v": c.get("var", ""), "type": TYPES.get(c.get("kind"), "")}
+        if kind == "adv":
+            n["title"] = registry.title(b)
+        N[nid] = n
+    return {"N": N, "seq": max(int(x[1:]) for x in N)}
+
+
+def from_base(n, b, N):
+    """تغییرات مینی‌اپ را روی بخش اصلی اعمال می‌کند."""
+    t, cfg = b["type"], dict(b.get("cfg", {}))
+    text, ports = str(n.get("text", ""))[:4096], registry.NODES[t]["ports"]
+    if text != shown(b) and (t in TEXT or t == "condition"):
+        if t == "condition":
+            cfg["rules"] = text
+        elif t == "command":
+            cfg["command"] = text.strip().lstrip("/").lower()
+        else:
+            html = t in ("message", "ask", "notify") and "<" not in str(cfg.get(TEXT[t]) or "")
+            cfg[TEXT[t]] = esc(text) if html else text
+    var = str(n.get("v") or "").strip()[:30]
+    if t in ("ask", "api") and re.fullmatch(r"[^\W\d]\w*", var):
+        cfg["var"] = var
+    if t == "ask" and n.get("type") != TYPES.get(cfg.get("kind"), ""):
+        cfg["kind"] = ANSWER.get(n.get("type") or "", "text")
+    nxt, rows = {}, {}
+    for index, o in enumerate(n["out"][:100]):
+        to = o.get("to") if o.get("to") in N else None
+        if o.get("p") in ports:
+            if to:
+                nxt[o["p"]] = to
+            continue
+        old = o.get("b")
+        x = dict(b["buttons"][old[0]][old[1]]) if old else {}
+        x["label"] = str(o.get("t") or "گزینه")[:60]
+        x.pop("go", None)
+        if to:
+            x["go"] = to
+        rows.setdefault(old[0] if old else 1000 + index, []).append(x)
+    return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": [rows[i] for i in sorted(rows)]}
+
+
+def compile_graph(g, base=None):
     """گراف مینی‌اپ → nodes موتور. ورودی خراب ValueError می‌دهد."""
     N = g["N"]
-    if not isinstance(N, dict) or not 1 <= len(N) <= config.MAX_NODES or N.get("n1", {}).get("k") != "start":
+    if not isinstance(N, dict) or not 1 <= len(N) <= config.MAX_NODES :
         raise ValueError
     nodes = {}
     for nid, n in N.items():
         k = n["k"]
         if not re.fullmatch(r"n\d{1,6}", nid) or k not in KINDS:
+            raise ValueError
+        if n.get("src"):
+            nodes[nid] = from_base(n, (base or {})[n["src"]], N)
+            continue
+        if k == "adv":
             raise ValueError
         text, var = str(n.get("text", ""))[:4096].strip(), str(n.get("v") or "").strip()[:30]
         if var and not re.fullmatch(r"[^\W\d]\w*", var):
@@ -69,15 +144,9 @@ def compile_graph(g):
     return nodes
 
 
-def editable(p):
-    """پروژه‌ای که در چت ساخته یا تغییر کرده، از مینی‌اپ بازنویسی نمی‌شود."""
-    return bool(p.get("ui")) and p.get("ui_nodes") == p.get("nodes")
-
-
 def info(p):
     rec = store.db.bots.find_one({"pid": p["_id"]})
-    return {"id": p["_id"], "name": p["name"], "editable": editable(p),
-            "bot": rec["username"] if rec else "", "live": rec["live"] if rec else 0}
+    return {"id": p["_id"], "name": p["name"], "bot": rec["username"] if rec else "", "live": rec["live"] if rec else 0}
 
 
 def api(uid, action, d):
@@ -95,12 +164,15 @@ def api(uid, action, d):
     p = store.db.projects.find_one({"_id": str(d.get("id")), "owner": uid})
     if not p:
         return {"error": "پروژه پیدا نشد."}
-    if not editable(p):
-        return {"error": "این پروژه در چت ساخته یا تغییر کرده؛ آن را در چت ویرایش کنید."}
     if action == "open":
-        return {"project": info(p), "graph": json.loads(p["ui"])}
+        if p.get("ui") and p.get("ui_nodes") == p["nodes"]:
+            return {"project": info(p), "graph": json.loads(p["ui"])}
+        g = decompile(p["nodes"])          # ساخته یا تغییرکرده با هوش مصنوعی
+        store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
+            "ui": json.dumps(g, ensure_ascii=False), "ui_nodes": p["nodes"], "base": p["nodes"]}})
+        return {"project": info(p), "graph": g, "auto": True}
     if action == "save":
-        nodes = compile_graph(d["graph"])
+        nodes = compile_graph(d["graph"], p.get("base"))
         store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
             "nodes": nodes, "ui": json.dumps(d["graph"], ensure_ascii=False), "ui_nodes": nodes,
             "seq": max(int(x[1:]) for x in nodes), "updated": time.time()}})

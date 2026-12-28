@@ -9,10 +9,22 @@ import db as store
 from tg import esc
 from ui import B, Ctx, project, save, head, pager
 
-HELP = ("📖 <b>راهنما</b>\n\n۱) «ساخت ربات» و یک قالب را انتخاب کنید.\n۲) در «نقشه» هر بخش را بزنید و تنظیم کنید.\n"
-        "۳) دکمه‌ها را در صفحه‌ی پیام بسازید و عملکردشان را انتخاب کنید.\n۴) «تست» کنید.\n"
-        "۵) در «اتصال‌ها» توکن BotFather را وصل و سپس «انتشار» کنید.\n\n"
-        "تغییرات خودکار ذخیره می‌شوند و تا انتشار دوباره روی ربات اثر ندارند.")
+HELP = ("📖 <b>راهنما</b>\n\n۱) «ساخت با هوش مصنوعی» را بزنید و ساده بنویسید چه رباتی می‌خواهید.\n"
+        "۲) در «استودیوی تصویری» بلوک‌ها را ببینید و تغییر دهید.\n۳) توکن BotFather را وصل و منتشر کنید.")
+
+
+MANUAL = bool(config.env("MANUAL_EDITOR"))     # ویرایشگر دستی چت؛ پیش‌فرض خاموش
+OLD = {"new", "tpl", "acct", "mode", "tree", "ls", "n", "add", "mk", "co", "ct", "f", "cv", "cp", "dl", "dly",
+       "pv", "bt", "ba", "bb", "bc", "bcol", "bg", "bm", "be", "bs", "bn", "bu", "br", "bd"}
+
+
+def admin_panel(ctx):
+    d = store.db
+    ctx.view(f"🛡 <b>پنل ادمین</b>\nکاربران: {d.users.count_documents({})}\nپروژه‌ها: {d.projects.count_documents({})}\n"
+             f"ربات‌های وصل: {d.bots.count_documents({})}\nصف: {d.queue.count_documents({'status': 'queued'})}\n\n"
+             "مسدودکردن: <code>/block آیدی</code> — <code>/unblock آیدی</code>",
+             [[B("🧠 مدیریت مدل‌ها", "models:show")], [B("🧩 کمبودهای موتور", "models:gaps")],
+              [B("🔄 تازه‌سازی", "adm"), B("🏠 خانه", "h")]])
 
 
 def when(t):
@@ -20,15 +32,17 @@ def when(t):
 
 
 def home(ctx):
-    rows = [[B("🤖 ساخت با هوش مصنوعی", "ai:")], [B("➕ ساخت ربات جدید", "new")], [B("🤖 ربات‌های من", "my:0"), B("📋 قالب‌ها", "new")]]
+    rows = [[B("✨ ساخت با هوش مصنوعی", "ai:")]]
     if config.BASE_URL.startswith("https://"):
-        rows.insert(0, [{"text": "📱 استودیوی تصویری", "web_app": {"url": config.BASE_URL + "/app"}}])
+        rows.append([{"text": "📱 استودیوی تصویری", "web_app": {"url": config.BASE_URL + "/app"}}])
+    rows.append([B("🤖 ربات‌های من", "my:0"), B("📖 راهنما", "help")])
     last = ctx.user.get("last")
     if last and project(ctx, last):
         rows.insert(2, [B("⏯ ادامه‌ی آخرین پروژه", f"p:{last}")])
     if ctx.uid in config.ADMIN_IDS:
-        rows.append([B("🧠 مدل‌ها", "models:show"), B("🧩 کمبودهای موتور", "models:gaps")])
-    rows.append([B("📖 راهنما", "help"), B("⚙️ تنظیمات", "acct")])
+        rows.append([B("🛡 پنل ادمین", "adm")])
+    if MANUAL:
+        rows += [[B("➕ ساخت دستی", "new"), B("⚙️ تنظیمات", "acct")]]
     ctx.view("🏠 <b>استودیوی ربات‌ساز</b>\nربات تلگرام خودتان را همین‌جا بسازید.", rows)
 
 
@@ -47,6 +61,10 @@ def overview(ctx, p):
             [B("✏️ نام", f"ren:{pid}"), B("📝 توضیح ربات", f"about:{pid}")],
             [B("📑 کپی پروژه", f"dup:{pid}"), B("🗑 حذف", f"del:{pid}")],
             [B("🏠 خانه", "h")]]
+    if not MANUAL:
+        rows = [r for r in rows if not r[0].get("callback_data", "").startswith(("tree:", "ls:"))]
+        if config.BASE_URL.startswith("https://"):
+            rows.insert(1, [{"text": "📱 ویرایش تصویری", "web_app": {"url": config.BASE_URL + "/app"}}])
     ctx.view(head(p, "نمای کلی") + f"ربات: {status}\nبخش‌ها: {len(p['nodes'])}\nخطاهای فعلی: {errors}", rows)
 
 
@@ -111,7 +129,7 @@ def conn_view(ctx, p):
     rows = [[B("🔑 وصل‌کردن توکن" if not rec else "🔑 تعویض توکن", f"tok:{pid}")]]
     if rec:
         rows.append([B("⏹ توقف ربات", f"stop:{pid}"), B("✂️ قطع اتصال", f"disc:{pid}")])
-    rows += [[B("🌐 درخواست‌های API", f"ls:{pid}:api:0"), B("🧾 گزارش خطاها", f"log:{pid}")], [B("⬅️ پروژه", f"p:{pid}")]]
+    rows += [([B("🌐 درخواست‌های API", f"ls:{pid}:api:0")] if MANUAL else []) + [B("🧾 گزارش خطاها", f"log:{pid}")], [B("⬅️ پروژه", f"p:{pid}")]]
     ctx.view(head(p, "اتصال‌ها") + (f"ربات: @{esc(rec['username'])}" if rec else "رباتی وصل نیست.\nتوکن را از @BotFather بگیرید.")
              + "\n\nربات‌های ساخته‌شده فعلاً فقط در گفتگوی خصوصی کار می‌کنند.", rows)
 
@@ -141,6 +159,11 @@ def on_callback(ctx, data):
         return
     if st:
         ctx.state(None)                              # هر جابه‌جایی، ورودی نیمه‌کاره را لغو می‌کند
+    if cmd == "adm" or (cmd == "models" and ctx.uid not in config.ADMIN_IDS):
+        return admin_panel(ctx) if ctx.uid in config.ADMIN_IDS else home(ctx)
+    if not MANUAL and cmd in OLD:
+        p = project(ctx, a[0]) if a else None
+        return overview(ctx, p) if p else home(ctx)
     if cmd == "ai":
         return ai_builder.start(ctx, a[0])
     if cmd == "models":
@@ -313,7 +336,7 @@ def on_message(ctx, msg):
     st = ctx.user.get("state") or {}
     if text.startswith("/"):
         parts = text.split()
-        if parts[0] == "/start" and len(parts) > 1 and parts[1].startswith("e-"):
+        if parts[0] == "/start" and len(parts) > 1 and parts[1].startswith("e-") and MANUAL:
             ctx.bot.call("deleteMessage", chat_id=ctx.chat, message_id=msg["message_id"])
             _, pid, nid, *btn = parts[1].split("-") + [""] * (len(parts[1].split("-")) < 3)
             p = project(ctx, pid)

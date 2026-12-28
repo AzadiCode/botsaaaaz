@@ -2,6 +2,7 @@
 import os, json
 os.environ.update(BOT_TOKEN="111111:" + "a" * 35, SECRET_KEY="test-secret-key-of-enough-length",
                   BASE_URL="https://example.test")
+import os; os.environ["MANUAL_EDITOR"] = "1"
 import app as application, runtime, studio, config, validate, templates, engine, memory_db
 import db as store
 

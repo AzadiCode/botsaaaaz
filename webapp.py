@@ -133,6 +133,8 @@ def decompile(nodes):
                 for i, row in enumerate(rows):
                     for j, x in enumerate(row):
                         o = {"t": x["label"], "to": x.get("go"), "b": [i, j]}
+                        if j == 0 and i > 0:
+                            o["br"] = True
                         if x.get("url"):
                             o["u"] = x["url"]
                         if x.get("style"):
@@ -289,6 +291,8 @@ def from_base(n, b, N):
             cfg["media"] = m
         else:
             cfg.pop("media", None)
+    row_idx = 0
+    prev_old_row = None
     for index, o in enumerate(raw_out):
         tg = tos(o.get("to"), N)
         if o.get("p") in ports:
@@ -319,7 +323,13 @@ def from_base(n, b, N):
                 x.pop("style", None)
         if cfg.get("kb") == "reply":
             x.pop("url", None)
-        rows.setdefault(old[0] if old else 1000 + index, []).append(x)
+        if t == "message" and n.get("k") == "menu":
+            old_row = old[0] if (isinstance(old, (list, tuple)) and old) else None
+            if index > 0 and (o.get("br") or (old_row is not None and old_row != prev_old_row)):
+                row_idx += 1
+            prev_old_row = old_row if old_row is not None else prev_old_row
+        key = row_idx if (t == "message" and n.get("k") == "menu") else (old[0] if old else 1000 + index)
+        rows.setdefault(key, []).append(x)
     return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": [rows[i] for i in sorted(rows)]}
 
 
@@ -356,7 +366,7 @@ def compile_node(n, nid, N):
         flat = []
         for i, o in enumerate(raw_out):
             label, dest = outs[i]
-            b = {"label": label or "گزینه"}
+            b = {"label": label or "گزینه", "_br": bool(o.get("br"))}
             url = str(o.get("u") or "").strip()[:500]
             if url and not reply and re.match(r"^(https?://|tg://)\S+", url):
                 b["url"] = url
@@ -365,10 +375,22 @@ def compile_node(n, nid, N):
             if o.get("st") in engine.STYLES:
                 b["style"] = o["st"]
             flat.append(b)
-        if cols <= 1:
-            buttons = [[b] for b in flat]
+        if any(b.get("_br") for b in flat):
+            buttons, cur = [], []
+            for b in flat:
+                if b.get("_br") and cur:
+                    buttons.append(cur); cur = []
+                cur.append({k: v for k, v in b.items() if k != "_br"})
+                if len(cur) >= 4:
+                    buttons.append(cur); cur = []
+            if cur:
+                buttons.append(cur)
+            if not buttons:
+                buttons = [[]]
+        elif cols <= 1:
+            buttons = [[{k: v for k, v in b.items() if k != "_br"}] for b in flat]
         else:
-            buttons = [flat[i:i + cols] for i in range(0, len(flat), cols)]
+            buttons = [[{k: v for k, v in b.items() if k != "_br"} for b in flat[i:i + cols]] for i in range(0, len(flat), cols)]
         t = "message"
     elif k == "ask":
         cfg = {"text": esc(text), "var": var or "answer", "kind": ANSWER.get(n.get("type") or "", "text")}

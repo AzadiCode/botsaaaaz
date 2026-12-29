@@ -265,9 +265,9 @@ details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}detail
 .amb.typing .amt::after{content:'…';animation:aiPulse 1s infinite}
 .amb .amt:empty{display:none}
 .amb .aipl{margin-top:4px;padding-top:4px;border-top:1px dashed var(--l);color:var(--m)}
-.amb .ail{display:grid;gap:1px;margin-top:4px}
+.amb .ail{display:grid;gap:3px;margin-top:4px}
 .amb .ail:empty{display:none}
-.airow2{display:flex;align-items:center;gap:5px;font-size:10px;padding:2px 3px;border-radius:7px;animation:msgIn .2s ease both}
+.airow2{display:flex;align-items:center;gap:6px;font-size:10px;padding:4px 5px;border-radius:8px;animation:msgIn .2s ease both;background:#0b0f19;margin:2px 0}
 .airow2 .ic{width:20px;height:20px;border-radius:6px;flex:none}
 .airow2 .ic svg.i{width:11px;height:11px}
 .airow2 b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -506,8 +506,8 @@ function aiHello(){aiSay('سلام! من ایجنت ربات‌ساز هستم. 
 function aiChips(list){$('#aichips').innerHTML=(list||[]).slice(0,4).map(q=>`<button data-q="${esc(q)}" onclick="aiAsk(this.dataset.q)">${esc(q)}</button>`).join('')}
 function aiCanon(v,kind,out){if(Array.isArray(v))return v.map(x=>aiCanon(x,kind,out));if(v&&typeof v==='object'){const o={},nk=v.k||kind;for(const k of Object.keys(v).sort()){if(k=='x'||k=='y'||k=='src'||k=='p')continue;if(k=='t'&&out&&nk!='menu')continue;o[k]=aiCanon(v[k],nk,k=='out')}return o}return v}
 function aiDiff(orig){const fresh=[],changed=[];for(const id of flowOrder()){const n=N[id];if(!n)continue;const o=orig[id];if(!o)fresh.push(id);else if(JSON.stringify(aiCanon(o))!==JSON.stringify(aiCanon(n)))changed.push(id)}return{fresh,changed}}
-function aiRowHtml(id,tag){const n=N[id];if(!n)return'';const ti=tinfo(n),txt=((n.text||n.title||ti[0])+'').replace(/\s+/g,' ').slice(0,42);return`<div class="airow2"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><b>${esc(txt)}</b><em class="${tag=='تازه'?'n':''}">${tag}</em></div>`}
-function aiFillRows(bub,d){const list=bub.querySelector('.ail');if(!list)return;const items=[...d.fresh.map(id=>[id,'تازه']),...d.changed.map(id=>[id,'تغییر'])],cut=14;list.innerHTML=items.slice(0,cut).map(([id,t])=>aiRowHtml(id,t)).join('')+(items.length>cut?`<div class="aisum">و ${(items.length-cut).toLocaleString('fa')} بلوک دیگر</div>`:'');aiEnd()}
+function aiRowHtml(id,tag,i){const n=N[id];if(!n)return'';const ti=tinfo(n),detail=esc(txt(n)||'').slice(0,60);return`<div class="airow2" style="animation-delay:${Math.min(i,9)*80}ms"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><div style="min-width:0;flex:1"><b>${esc(ti[0])} <span style="color:var(--m);font-weight:400">${id.slice(1)}</span></b><div style="font-size:9px;color:var(--m);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${detail}</div></div><em class="${tag=='تازه'?'n':''}">${tag}</em></div>`}
+function aiFillRows(bub,d){const list=bub.querySelector('.ail');if(!list)return;const items=[...d.fresh.map(id=>[id,'تازه']),...d.changed.map(id=>[id,'تغییر'])],cut=20;list.innerHTML=items.slice(0,cut).map(([id,t],i)=>aiRowHtml(id,t,i)).join('')+(items.length>cut?`<div class="aisum">و ${(items.length-cut).toLocaleString('fa')} بلوک دیگر</div>`:'');aiEnd()}
 function aiApplyGraph(g){
 const prev=N,pseq=seq,oldIds=new Set(Object.keys(prev)),oldPos={};
 for(const id of oldIds)oldPos[id]={x:prev[id].x,y:prev[id].y};

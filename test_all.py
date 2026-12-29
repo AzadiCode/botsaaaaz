@@ -228,7 +228,7 @@ ai_out = {"reply": "طرح آماده است.", "question": "آیا این طر�
           "name": "بازی حدس", "upsert": {"n1": {"type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}, "buttons": []},
                                   "n2": {"type": "message", "cfg": {"text": "سلام"}, "next": {}, "buttons": []}}, "delete": []}
 orig_ask = ai_pool.ask
-ai_pool.ask = lambda messages, on_part=None: ai_out
+ai_pool.ask = lambda messages, on_part=None, timeout=None: ai_out
 
 
 class PlanCtx:

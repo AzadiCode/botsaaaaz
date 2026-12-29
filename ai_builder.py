@@ -8,7 +8,7 @@ log = logging.getLogger("studio")
 BUSY = set()
 
 RULES = """تو معمار ربات تلگرام هستی و فقط با بخش‌های CATALOG می‌سازی. فقط یک JSON برگردان:
-{"reply":"توضیح کوتاه و ساده","question":"","plan":"","name":"نام ربات","upsert":{"n1":{"type":"command","cfg":{"command":"start"},"next":{"next":"n2"},"buttons":[]}},"delete":[],"gaps":[{"key":"english_snake","need":"خواسته‌ی کاربر","missing":"قابلیتی که موتور ندارد"}]}
+{"reply":"توضیح کوتاه و ساده","question":"","plan":"","name":"نام ربات","upsert":{"n1":{"type":"command","cfg":{"command":"start"},"next":{"next":"n2"},"buttons":[]}},"delete":[],"gaps":[{"key":"english_snake","need":"خواسته‌ی کاربر","missing":"قابلیتی که موتور ندارد"}],"next":["پیشنهاد ۱","پیشنهاد ۲"]}
 - شناسه‌ها n1,n2,... ؛ در upsert هر بخش کامل نوشته شود و بخش‌های بدون تغییر نیایند.
 - buttons فقط روی message: ردیف‌ها [[{"label":"..","go":"n3"}]] یا url؛ رنگ اختیاری: "style":"success" (سبز) یا "primary" (آبی) یا "danger" (قرمز).
 - متغیر در متن {name} ، سراسری {g.name} ، شناسه ادمین و مقدارهای نامعلوم را از خود کاربر بپرس.
@@ -20,7 +20,11 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - وقتی plan می‌دهی: رشته‌ی "plan" را همیشه پر کن (چند خط شماره‌دار)، "upsert" را خالی بگذار و در "question" نپرس «تایید می‌کنی؟» مگر اینکه plan نوشته شده باشد. reply کوتاه: «این طرح را تایید کن.»
 - تغییر کوچک و رفع خطا را مستقیم انجام بده. وقتی APPROVED=true کامل بساز.
 - کیفیت: متن‌های گرم و روشن فارسی با ایموجی کم، دکمه‌ی بازگشت، تأیید پیش از ثبت، پیام خالی/خطا، هیچ مسیر نیمه‌کاره.
-- reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است."""
+- reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است.
+- دو روش معتبر ساخت (هر دو را بفهم و به‌جای هم بتوانی بسازی):
+  ۱) بلوک چسبیده: یک بخش message می‌تواند هم‌زمان text + media + buttons داشته باشد (همه در یک node). اگر کاربر خواست جمع‌وجور، به‌جای چند بلوک جدا یک message با ترکیب بساز.
+  ۲) خروجی چندتایی: next[port] می‌تواند فهرستی از چند مقصد باشد، مثلاً {"next":["n3","n4"]}. موتور آن‌ها را هم‌زمان اجرا می‌کند و بلوک‌های پیام مجاور را در یک پیام واحد (متن+رسانه+دکمه) می‌فرستد. برای فلوهای جمع‌وجور از فهرست استفاده کن.
+- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES."""
 REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
 فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
 
@@ -86,7 +90,7 @@ def review(request, nodes):
     data = {"CATALOG": catalog(), "GRAPH": nodes, "REQUEST": request}
     try:
         out = ai_pool.ask([{"role": "system", "content": REVIEW},
-                           {"role": "user", "content": json.dumps(data, ensure_ascii=False)}])
+                           {"role": "user", "content": json.dumps(data, ensure_ascii=False)}], timeout=120)
         if out.get("upsert") or out.get("delete"):
             new, errors = apply(nodes, out)
             if not errors:
@@ -109,7 +113,7 @@ def build(ctx, p, request, approved=False):
     messages = [{"role": "system", "content": RULES},
                 {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
     for _ in range(3):
-        out = ai_pool.ask(messages, preview.live(ctx, nodes, "⏳ در حال ساخت…"))
+        out = ai_pool.ask(messages, preview.live(ctx, nodes, "⏳ در حال ساخت…"), timeout=180)
         new, errors = apply(nodes, out)
         changed = bool(out.get("upsert") or out.get("delete"))
         if not changed or not errors:

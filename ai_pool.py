@@ -58,7 +58,15 @@ def read_stream(r, on_part):
                 text += (c.get("delta") or {}).get("content") or ""
             on_part(text)
     # سرویسی که استریم ندارد، پاسخ کامل معمولی می‌دهد
-    return text or json.loads("\n".join(raw))["choices"][0]["message"]["content"]
+    if text:
+        return text
+    try:
+        return json.loads("\n".join(raw))["choices"][0]["message"]["content"]
+    except (ValueError, KeyError, IndexError):
+        try:
+            return r.json()["choices"][0]["message"]["content"]
+        except Exception:
+            return "\n".join(raw)
 
 
 def call(model, messages, timeout=90, on_part=None):
@@ -75,7 +83,10 @@ def call(model, messages, timeout=90, on_part=None):
         r.raise_for_status()
         content = read_stream(r, on_part) if on_part else r.json()["choices"][0]["message"]["content"]
         text = re.sub(r"<think>.*?</think>", "", content, flags=re.S)
-        out = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        try:
+            out = json.loads(text[text.index("{"):text.rindex("}") + 1])
+        except (ValueError, IndexError):
+            out = json.loads(text.strip())
     except Exception as e:
         code = getattr(getattr(e, "response", None), "status_code", None)
         rest = {404: 21600, 401: 1800, 403: 1800, 429: 300}.get(code, 600 if code and code >= 500 else 120)

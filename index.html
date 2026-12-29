@@ -8,8 +8,12 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stro
 body>header{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--s);border-bottom:1px solid var(--l);white-space:nowrap;min-width:0;position:relative;z-index:8}body>header>b{font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis}body>header>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--m);font-size:11px}
 .go,#libbtn{background:var(--a);border-color:var(--a);color:#0b0d12;font-weight:700}.go:hover,#libbtn:hover{background:#fff}
 #more{position:relative}#more summary{list-style:none;cursor:pointer;padding:4px 10px;border:1px solid var(--l);border-radius:8px}#more>div{position:absolute;left:0;top:36px;width:170px;display:grid;gap:4px;padding:6px;background:var(--s);border:1px solid var(--l);border-radius:10px}
-#cv{position:relative;overflow:hidden;touch-action:none;direction:ltr;cursor:grab;min-width:0;min-height:0;--bx:0px;--by:0px;background-color:#0e121b;background-position:var(--bx) var(--by)}
+#cv{position:relative;overflow:hidden;touch-action:none;direction:ltr;cursor:grab;min-width:0;min-height:0;--bx:0px;--by:0px;--bz:1;background-color:#0e121b;background-position:var(--bx) var(--by)}
 /* canvas themes: each preset draws on the canvas and on its tile in settings */
+body.p-dots #cv,.pv-dots{background-color:#0e121b;background-image:radial-gradient(circle,#2f3b54 1.1px,transparent 1.5px);background-size:calc(22px * var(--bz)) calc(22px * var(--bz))}
+body.p-grid #cv,.pv-grid{background-color:#10141e;background-image:linear-gradient(#ffffff12 1px,transparent 1px),linear-gradient(90deg,#ffffff12 1px,transparent 1px);background-size:calc(32px * var(--bz)) calc(32px * var(--bz)),calc(32px * var(--bz)) calc(32px * var(--bz))}
+body.p-plus #cv,.pv-plus{background-color:#0d1119;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30'%3E%3Cpath d='M15 9v12M9 15h12' stroke='%23303d59' stroke-width='1.5'/%3E%3C/svg%3E");background-size:calc(30px * var(--bz)) calc(30px * var(--bz))}
+body.p-line #cv,.pv-line{background-color:#10141e;background-image:repeating-linear-gradient(0deg,#ffffff0f 0 1px,transparent 1px calc(24px * var(--bz)))}
 body.p-soft #cv,.pv-soft{background-color:#151a25;background-image:none}
 body.p-navy #cv,.pv-navy{background-color:#0b1426;background-image:radial-gradient(ellipse 90% 65% at 50% 0%,#1b2d52 0%,transparent 72%)}
 body.p-slate #cv,.pv-slate{background-color:#121a2a;background-image:radial-gradient(ellipse 80% 60% at 50% 100%,#1a2540 0%,transparent 70%)}
@@ -36,7 +40,7 @@ path.e{fill:none;stroke:#4e5d7a;stroke-width:1.4;pointer-events:none}path.h{fill
 #insact button.x,#insact button.danger{color:#ff6b81}
 #insact button.x:hover,#insact button.danger:hover{color:#ff6b81;background:#ff6b811a}
 #insact button svg.i{width:18px;height:18px}
-#ibHead{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;direction:rtl;padding:0 4px;margin-left:10px;color:var(--t)}
+#ibHead{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:6px;direction:rtl;padding:0 4px;margin-left:10px;color:var(--t)}
 #ibHead .ic{width:26px;height:26px;border-radius:8px}
 #ibHead .ic svg.i{width:15px;height:15px}
 #ibHead b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -230,7 +234,7 @@ body.pg>header{display:none}body.pg{grid-template-rows:minmax(0,1fr)}
 .bgs button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 5px 6px;border:1px solid var(--l);border-radius:12px;background:#0b0f19;color:var(--m);font-size:10px;line-height:1.4}
 .bgs button:hover{color:var(--t)}
 .bgs button.on{border-color:#5b8cff;color:#fff;box-shadow:0 0 0 2px #5b8cff33}
-.bgs i{display:block;width:100%;height:40px;border-radius:8px;border:1px solid #ffffff14}
+.bgs i{display:block;width:36px;height:36px;border-radius:8px;border:1px solid #ffffff14;margin:0 auto}
 .acts{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 8px}.acts h3{margin:0}
 details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}details.advd summary{cursor:pointer;color:var(--m);font-size:11px;user-select:none;margin-bottom:4px}
 .cntb{font-size:10px;line-height:1;padding:4px 8px;border-radius:10px;background:#35e0a114;color:#35e0a1;white-space:nowrap}.cntb.warn{background:#ffb34718;color:#ffb347}
@@ -324,7 +328,7 @@ const backIdx=n=>n.k=='sub'?1:n.k=='branch'?n.out.length-1:0;
 function draw(){let E='',H='';for(const n of Object.values(N)){const ti=tinfo(n),t=n.title||ti[0],col=ti[1],many=n.out.length>1;n.out.forEach((o,x)=>{for(const k of tgs(o)){const q=N[k];if(q){const p=curve(n.x,py(n,x),q.x+W,q.y+33);E+=`<path class="h" data-e="${n.id}:${x}:${k}" d="${p}"/><path class="e ${hot.includes(n.id)&&hot.includes(q.id)?'live':''}" d="${p}"/>`}}});
 H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id||act.has(n.id)?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(ti[2])}</span><div><b>${esc(t)}</b><div class="tx" dir="auto">${esc(txt(n))}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" data-in="1" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
 $('#w').innerHTML=`<svg>${E}<path id="tmp" class="e"/></svg>`+H;view();mark()}
-function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;const cvb=$('#cv');cvb.style.setProperty('--bx',V.x+'px');cvb.style.setProperty('--by',V.y+'px');const r=$('#cv').getBoundingClientRect(),all=Object.values(N);if(!all.length){$('#map').innerHTML='';return}const xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=all.map(n=>`<rect x="${n.x}" y="${n.y}" width="188" height="${hgt(n)}" rx="12" fill="${tinfo(n)[1]}"/>`).join('')+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`}
+function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;const cvb=$('#cv');cvb.style.setProperty('--bx',V.x+'px');cvb.style.setProperty('--by',V.y+'px');cvb.style.setProperty('--bz',V.z);const r=$('#cv').getBoundingClientRect(),all=Object.values(N);if(!all.length){$('#map').innerHTML='';return}const xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=all.map(n=>`<rect x="${n.x}" y="${n.y}" width="188" height="${hgt(n)}" rx="12" fill="${tinfo(n)[1]}"/>`).join('')+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`}
 function zoom(f,cx=$('#cv').clientWidth/2,cy=$('#cv').clientHeight/2){const z=Math.min(1.6,Math.max(.3,V.z*f));f=z/V.z;V={x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f,z};view()}
 function fit(inset){inset=inset||0;const r=$('#cv').getBoundingClientRect(),all=Object.values(N);if(!all.length)return;const x=Math.min(...all.map(n=>n.x)),y=Math.min(...all.map(n=>n.y)),w=Math.max(...all.map(n=>n.x+W))-x,hh=Math.max(...all.map(n=>n.y+hgt(n)))-y,H=r.height-inset,pad=r.width<600?14:40,z=Math.max(.3,Math.min(1.1,(r.width-pad*2)/w,(H-120)/hh));V={z,x:(r.width-w*z)/2-x*z,y:(H-hh*z)/2-y*z};view()}
 function setF(k,v,re){const n=N[sel];if(!n)return;n[k]=v;if(n.k=='branch')n.text=n.v||'';draw();if(re)panel()}
@@ -696,8 +700,8 @@ async function follow(n){if(following)return;following=true;const r=$('#cv'),x=r
 function stop(){runId++;cur=null;waiting=false;asks=[];hot=[];act=new Set();done=new Set();$('#tg').classList.remove('open');draw()}
 function template(t){const L={shop:[['msg','به فروشگاه خوش آمدید 🛍'],['ask','کد محصول را بفرستید','code'],['api','https://example.com/price','price'],['msg','قیمت: {price}'],['note','سفارش تازه: {code}']],book:[['msg','سلام! برای رزرو نوبت آماده‌ایم'],['ask','نام شما؟','name'],['ask','شماره موبایل؟','phone'],['save','bookings','name'],['msg','{name} عزیز، نوبت شما ثبت شد ✅']]}[t];if(!L)return;stop();N={};seq=0;let p=mk('start',0,0,'/start');for(const[k,x,v]of L){const n=mk(k,0,0,x);if(v)n.v=v;if(v=='phone')n.type='tel';p.out[0].to=[n.id];p=n}sel=null;arrange();panel();commit()}
 /* tabs: editor / dashboard / settings */
-let TAB='ed',SET={speed:900,pat:'dots'};
-const BGS=[['soft','ساده'],['navy','سرمه‌ای'],['slate','تیره'],['charcoal','زغالی']];
+let TAB='ed',SET={speed:900,pat:'soft'};
+const BGS=[['dots','نقطه‌ای'],['grid','شبکه'],['plus','بعلاوه'],['line','خط‌دار'],['soft','ساده'],['navy','سرمه‌ای'],['slate','تیره'],['charcoal','زغالی']];
 function applySet(){speed=SET.speed;if(!BGS.some(b=>b[0]==SET.pat))SET.pat='soft';BGS.forEach(b=>document.body.classList.remove('p-'+b[0]));document.body.classList.add('p-'+SET.pat);try{localStorage.setItem('bot7set',JSON.stringify(SET))}catch{}}
 function pgTop(c,p,t,s){return `<div class="pgt"><span class="ic" style="--c:${c}">${ico(p)}</span><div class="tt"><b>${t}</b><span>${s}</span></div></div>`}
 function setTab(t){TAB=t;if(t!='ed'){stop();sheet();aiClose();document.body.classList.remove('lib')}$('#cv').classList.toggle('pg',t!='ed');document.body.classList.toggle('pg',t!='ed');document.querySelectorAll('#tabs .tb').forEach(b=>b.classList.toggle('on',b.dataset.t==t));const pg=$('#pg');if(t=='ed'){pg.hidden=true;pg.innerHTML='';view();return}pg.hidden=false;pg.scrollTop=0;if(t=='dash'){renderDash();srv('list').then(r=>{if(!r.error){LIST=r.projects||[];STATS=r.stats||{};if(TAB=='dash')renderDash()}})}else renderSet()}
@@ -731,7 +735,7 @@ function renderSet(){const sp=[[1800,'آرام'],[900,'عادی'],[350,'سریع
 const U0=userInfo();
 $('#pg').innerHTML=`${pgTop('#8e98ad','M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6','تنظیمات','تست و بوم')}<div class="pgw"><div class="card"><h4>حساب</h4><div class="acc">${avatar(U0.name,U0.photo)}<div><b>${esc(U0.name)}</b><small>${U0.username?'@'+esc(U0.username):'حساب تلگرام'}</small></div></div><p class="hint">ربات‌ها و پروژه‌های شما به همین حساب وصل است.</p></div><div class="card"><h4>آهنگ اجرای تست</h4><div class="seg">${sp.map(([v,l])=>`<button class="${SET.speed==v?'on':''}" onclick="setOpt('speed',${v})">${l}</button>`).join('')}</div><p class="hint">فاصله‌ی حرکت بین بلوک‌ها در پنل تست.</p></div><div class="card"><h4>پس‌زمینه‌ی بوم</h4><div class="bgs">${BGS.map(([v,l])=>`<button type="button" class="${SET.pat==v?'on':''}" aria-pressed="${SET.pat==v}" onclick="setOpt('pat','${v}')"><i class="pv-${v}"></i><span>${l}</span></button>`).join('')}</div><p class="hint">رنگ و طرح پشت بلوک‌ها در ادیتور؛ بلوک‌ها روی این پس‌زمینه‌ها بهتر دیده می‌شوند.</p></div></div>`}
 function setOpt(k,v){SET[k]=v;applySet();renderSet()}
-try{const s=JSON.parse(localStorage.getItem('bot7set'));if(s){if([1800,900,350].includes(s.speed))SET.speed=s.speed;if(['soft','navy','slate','charcoal','dots','grid','plus','line','plain'].includes(s.pat))SET.pat=['dots','grid','plus','line','plain'].includes(s.pat)?'soft':s.pat}}catch{}
+try{const s=JSON.parse(localStorage.getItem('bot7set'));if(s){if([1800,900,350].includes(s.speed))SET.speed=s.speed;if(['dots','grid','plus','line','soft','navy','slate','charcoal','plain'].includes(s.pat))SET.pat=s.pat=='plain'?'soft':s.pat}}catch{}
 applySet();
 sel=null;let had=false;try{had=!!localStorage.getItem('bot7')}catch{}had?(draw(),fit()):arrange();panel();commit();
 

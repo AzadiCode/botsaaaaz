@@ -23,9 +23,8 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - تغییر کوچک و رفع خطا را مستقیم انجام بده. وقتی APPROVED=true کامل بساز.
 - کیفیت: متن‌های گرم و روشن فارسی با ایموجی کم، دکمه‌ی بازگشت، تأیید پیش از ثبت، پیام خالی/خطا، هیچ مسیر نیمه‌کاره.
 - reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است.
-- دو روش معتبر ساخت (هر دو را بفهم و به‌جای هم بتوانی بسازی):
-  ۱) بلوک چسبیده: یک بخش message می‌تواند هم‌زمان text + media + buttons داشته باشد (همه در یک node). اگر کاربر خواست جمع‌وجور، به‌جای چند بلوک جدا یک message با ترکیب بساز.
-  ۲) خروجی چندتایی: next[port] می‌تواند فهرستی از چند مقصد باشد، مثلاً {"next":["n3","n4"]}. موتور آن‌ها را هم‌زمان اجرا می‌کند و بلوک‌های پیام مجاور را در یک پیام واحد (متن+رسانه+دکمه) می‌فرستد. برای فلوهای جمع‌وجور از فهرست استفاده کن.
+- رسانه و دکمه هرگز در یک بخش نیستند، چون در ویرایشگر دو بلوک جدا هستند: بلوک رسانه (message با media و بدون buttons) و با next آن، بلوک منو (message با text و buttons).
+- next[port] می‌تواند فهرستی از چند مقصد باشد؛ فقط وقتی کاربر اجرای هم‌زمان خواست.
 - همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.
 قالب دقیق مقدارها (همه رشته‌اند؛ در CATALOG ستاره یعنی اجباری):
 - rules: هر خط یک شرط «متغیر عملگر مقدار»، متغیر بدون آکولاد. عملگرها: = != > < >= <= contains empty filled. مثال: "age >= 18\\ncity = تهران"
@@ -43,6 +42,26 @@ def catalog():
     # از registry ساخته می‌شود؛ هر قابلیت تازه‌ی موتور خودکار به هوش مصنوعی می‌رسد
     return {t: {"what": s["what"], "cfg": {f[0]: f"{f[1]} [{f[2]}]" + ("*" if f[4] else "") for f in s["fields"]},
                 "ports": list(s["ports"])} for t, s in registry.NODES.items()}
+
+
+def split_media(nodes):
+    """هر پیامی که هم رسانه و هم دکمه دارد به «رسانه ← منو» جدا می‌شود. شناسه‌ی رسانه می‌ماند تا اتصال‌ها نشکند."""
+    new = copy.deepcopy(nodes)
+    last = max([int(i[1:]) for i in new] or [0])
+    for nid, n in list(new.items()):
+        if n["type"] != "message" or not n.get("cfg", {}).get("media") or not n.get("buttons"):
+            continue
+        last += 1
+        menu = f"n{last}"
+        cfg = dict(n["cfg"])
+        media = cfg.pop("media")
+        cfg["text"] = cfg.get("text") or "👇"
+        nxt = dict(n.get("next", {}))
+        error = nxt.pop("error", None)
+        new[menu] = {"id": menu, "type": "message", "cfg": cfg, "next": nxt, "buttons": n["buttons"]}
+        new[nid] = {"id": nid, "type": "message", "cfg": {"text": "", "media": media},
+                    "next": {"next": menu, **({"error": error} if error else {})}, "buttons": []}
+    return new
 
 
 def problems(nodes):
@@ -81,6 +100,8 @@ def apply(nodes, out):
             errors.append(f"{nid}: دکمه‌ی نامعتبر")
             continue
         new[nid] = {"id": nid, "type": n["type"], "cfg": cfg, "next": nxt, "buttons": rows}
+    if out.get("upsert"):
+        new = split_media(new)
     if len(new) > config.MAX_NODES:
         errors.append("تعداد بخش‌ها بیش از سقف است")
     if not errors:

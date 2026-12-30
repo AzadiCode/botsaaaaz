@@ -248,7 +248,7 @@ assert "<b>BOT</b>" in c.text and c.rows[0][0]["callback_data"] == "ag:ok", c.ro
 assert not store.db.projects.find({"owner": 555}), "پیش‌نویس طرح نباید ذخیره شود"
 assert c.user["state"]["plan"].startswith("۱. هدف"), c.user["state"]
 print("ok  طرح هوش مصنوعی همراه با نقشه نمایش داده می‌شود و تا تایید ذخیره نمی‌شود")
-import webapp
+import webapp, registry
 _m = lambda i, **c: {"id": i, "type": "message", "cfg": {"text": "x", **c}, "next": {}, "buttons": [[{"label": "b", "go": "n2"}]]}
 _g = {"n1": {"id": "n1", "type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}, "buttons": []},
       "n2": _m("n2", media={"kind": "photo", "url": "https://a/b.jpg"}), "n3": _m("n3")}
@@ -267,4 +267,28 @@ _fix = {"n2": _c("n2", "message", btn="n3")}
 assert not ai_builder.apply({}, {"upsert": {**_bad, **_fix}})[1]
 assert "⚠️" in ai_builder.report(_bad)
 print("ok  ربات نیمه‌وصلِ ایجنت رد می‌شود")
+_g["n2"]["buttons"][0][0]["go"] = "n3"
+_s = ai_builder.split_media(_g)
+assert not [n for n in _s.values() if n["cfg"].get("media") and n["buttons"]]
+assert _s["n2"]["cfg"]["media"] and _s[_s["n2"]["next"]["next"]]["buttons"] and not ai_builder.problems(_s)
+store.db.projects.insert_one({"_id": "sp", "owner": 9, "name": "s", "nodes": _g, "seq": 3, "updated": 0})
+_o = webapp.api(9, "open", {"id": "sp"})["graph"]["N"]
+assert _o["n2"]["k"] == "media" and _o["n4"]["k"] == "menu"
+print("ok  رسانه و منو دو بلوک جدا")
+# رفت و برگشت موتور ↔ ویرایشگر برای همه‌ی انواع بلوک: هیچ اتصال یا تنظیمی نباید گم شود
+_V = {"command": "start", "match": "hi", "text": "<b>a</b>", "rules": "a = 1", "mode": "any", "var": "v", "value": "5", "op": "add",
+      "coll": "c", "fields": "n={v}", "scope": "all", "url": "https://a.com/x", "method": "POST", "body": "{}", "headers": "A=b",
+      "path": "d.p", "seconds": 30, "cases": "x\ny", "target": "@ch", "retry": "r", "kind": "phone", "desc": "d"}
+for _t, _spec in registry.NODES.items():
+    _nx = {p: f"n{i + 2}" for i, p in enumerate(_spec["ports"])}
+    if _t == "branch":
+        _nx = {"c0": "n2", "c1": "n3", "next": "n4"}
+    for _links in (_nx, {list(_spec["ports"])[0]: ["n2", "n3"]}):
+        _cfg = {f[0]: _V[f[0]] for f in _spec["fields"] if f[0] in _V}
+        _all = {"n1": {"id": "n1", "type": _t, "cfg": _cfg, "next": _links, "buttons": []}}
+        for _i in range(2, 12):
+            _all[f"n{_i}"] = {"id": f"n{_i}", "type": "message", "cfg": {"text": "t"}, "next": {}, "buttons": []}
+        _out = webapp.compile_graph(webapp.decompile(_all), _all)["n1"]
+        assert _out["cfg"] == _cfg and _out["next"] == _links, (_t, _links, _out)
+print("ok  همه‌ی انواع بلوک در ویرایشگر سالم می‌مانند")
 print("همه‌ی تست‌ها موفق بود")

@@ -344,6 +344,10 @@ def from_base(n, b, N):
         key = row_idx if (t == "message" and n.get("k") == "menu") else (old[0] if old else 1000 + index)
         rows.setdefault(key, []).append(x)
     buttons = [rows[i] for i in sorted(rows)]
+    if t == "message":                         # مسیر «خطا» در ویرایشگر سیم ندارد
+        err = tos(b.get("next", {}).get("error"), N)
+        if err and "error" not in nxt:
+            nxt["error"] = pack(err)
     if t == "message" and b.get("buttons") and kind in ("menu", "media"):
         # اتصال‌های «بعدی/خطا» در منو دیده نمی‌شوند؛ نباید با ذخیره پاک شوند
         for p, v in b.get("next", {}).items():
@@ -689,6 +693,20 @@ def api(uid, action, d):
     if not p:
         return {"error": "پروژه پیدا نشد."}
     if action == "open":
+        parts = ai_builder.split_media(p["nodes"])
+        if parts != p["nodes"] and len(parts) <= config.MAX_NODES:
+            old = json.loads(p["ui"])["N"] if p.get("ui") else {}
+            g = decompile(parts)
+            for i, n in g["N"].items():
+                at = old.get(i) or {}
+                n["x"], n["y"] = at.get("x", 0), at.get("y", 0)
+            for i in set(parts) - set(p["nodes"]):          # منوی تازه کنار رسانه‌ی خودش
+                m = next(k for k, b in parts.items() if b.get("next", {}).get("next") == i and b["cfg"].get("media"))
+                g["N"][i]["x"], g["N"][i]["y"] = g["N"][m]["x"] - 260, g["N"][m]["y"] + 40
+            store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
+                "nodes": parts, "ui": json.dumps(g, ensure_ascii=False), "ui_nodes": parts, "base": parts,
+                "seq": max(int(x[1:]) for x in parts)}})
+            return {"project": info(p), "graph": g}
         if p.get("ui") and p.get("ui_nodes") == p["nodes"]:
             ui = json.loads(p["ui"])
             g = refresh_ui(ui, p["nodes"])

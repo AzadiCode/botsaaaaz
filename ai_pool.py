@@ -14,7 +14,7 @@ TRACE = threading.local()   # تماس‌های مدل در درخواست جا�
 
 def trace_text(total):
     calls = getattr(TRACE, "calls", [])
-    return f"⏱ {round(total)}ث" + "".join(f" · {m.split('@')[-1]} {s}ث{'' if ok else ' ✖'}" for m, s, ok in calls)
+    return f"⏱ {round(total)}ث" + "".join(f" · {m.split('@')[-1]} {s}ث{why}" for m, s, why in calls)
 
 
 def settings():
@@ -177,10 +177,10 @@ def ask(messages, on_part=None, timeout=90, deadline=None):
         started, calls = time.time(), getattr(TRACE, "calls", [])
         try:
             out = call(model, messages, timeout=min(timeout, left), on_part=on_part)
-            calls.append((model, round(time.time() - started), True))
+            calls.append((model, round(time.time() - started), ""))
             return out
         except Exception as e:
-            calls.append((model, round(time.time() - started), False))
+            calls.append((model, round(time.time() - started), " ✖ " + explain(e)))
             log.warning("ai model %s: %s", model, HEALTH[model]["error"])
             last = e
     raise last

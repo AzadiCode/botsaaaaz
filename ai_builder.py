@@ -23,8 +23,9 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - تغییر کوچک و رفع خطا را مستقیم انجام بده. وقتی APPROVED=true کامل بساز.
 - کیفیت: متن‌های گرم و روشن فارسی با ایموجی کم، دکمه‌ی بازگشت، تأیید پیش از ثبت، پیام خالی/خطا، هیچ مسیر نیمه‌کاره.
 - reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است.
-- رسانه و دکمه هرگز در یک بخش نیستند، چون در ویرایشگر دو بلوک جدا هستند: بلوک رسانه (message با media و بدون buttons) و با next آن، بلوک منو (message با text و buttons).
-- next[port] می‌تواند فهرستی از چند مقصد باشد؛ فقط وقتی کاربر اجرای هم‌زمان خواست.
+- «یک پیام» یا «هم‌زمان» (متن+رسانه+دکمه): دو بلوک جدا که هر دو از همان یک خروجی وصل‌اند، مثلاً n1.next = {"next":["n2","n3"]}؛ n2 بلوک رسانه (media و text خالی، بدون buttons)، n3 منو (text و buttons). هرگز رسانه را با next به منو زنجیر نکن (دو پیام جدا می‌شود). دکمه‌ی بازگشت go به منو (n3)؛ رسانه خودکار همراهش می‌آید.
+- بلوک رسانه‌ی موجود را نگه دار و دوباره استفاده کن.
+- تغییرها همان لحظه اعمال می‌شوند؛ وقتی upsert می‌دهی هرگز تأیید نخواه.
 - همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.""" + registry.guide() + """"""
 REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
 فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
@@ -37,7 +38,7 @@ def catalog():
 
 
 def split_media(nodes):
-    """هر پیامی که هم رسانه و هم دکمه دارد به «رسانه ← منو» جدا می‌شود. شناسه‌ی رسانه می‌ماند تا اتصال‌ها نشکند."""
+    """پیامِ «رسانه+دکمه» به دو بلوک هم‌زمان از همان خروجی تبدیل می‌شود؛ موتور آن‌ها را یک پیام می‌فرستد."""
     new = copy.deepcopy(nodes)
     last = max([int(i[1:]) for i in new] or [0])
     for nid, n in list(new.items()):
@@ -48,11 +49,17 @@ def split_media(nodes):
         cfg = dict(n["cfg"])
         media = cfg.pop("media")
         cfg["text"] = cfg.get("text") or "👇"
-        nxt = dict(n.get("next", {}))
-        error = nxt.pop("error", None)
-        new[menu] = {"id": menu, "type": "message", "cfg": cfg, "next": nxt, "buttons": n["buttons"]}
-        new[nid] = {"id": nid, "type": "message", "cfg": {"text": "", "media": media},
-                    "next": {"next": menu, **({"error": error} if error else {})}, "buttons": []}
+        new[menu] = {"id": menu, "type": "message", "cfg": cfg, "next": dict(n.get("next", {})), "buttons": n["buttons"]}
+        new[nid] = {"id": nid, "type": "message", "cfg": {"text": "", "media": media}, "next": {}, "buttons": []}
+        for other in new.values():
+            for port, v in other.get("next", {}).items():
+                targets = v if isinstance(v, list) else [v]
+                if nid in targets:                     # همان خروجی، هر دو بلوک
+                    other["next"][port] = [y for x in targets for y in ([x, menu] if x == nid else [x])]
+            for row in other.get("buttons", []):
+                for b in row:
+                    if b.get("go") == nid:
+                        b["go"] = menu                 # موتور رسانه‌ی همراه را هم می‌فرستد
     return new
 
 

@@ -612,6 +612,9 @@ def _ai_finish(job, out, new, errors):
     store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
         "nodes": new, "ui": json.dumps(g, ensure_ascii=False), "ui_nodes": new, "base": new,
         "seq": max([int(x[1:]) for x in new] or [0]), "updated": time.time(), "ai_prev": prev}})
+    # تغییر همین حالا اعمال شده؛ درخواست «تأیید» بی‌معنی است
+    msg = "\n".join(x for x in re.split(r"(?<=[.!؟])\s+|\n", msg) if not re.search("تایید کنید|تأیید کنید|تایید می‌کنی|تأیید می‌کنی|طرح را تایید|طرح را تأیید", x))
+    ideas = [x for x in ideas if not re.search("^(تایید|تأیید) ", x)]
     return {"graph": g, "changed": True, "message": (msg or "ساخته شد.") + "\n\n" + ai_builder.report(new), "canUndo": True,
             "name": str(out.get("name") or "")[:40], "next": ideas}
 
@@ -745,7 +748,7 @@ def api(uid, action, d):
         job = {"uid": uid, "pid": p["_id"], "text": "", "v": 0, "dv": 0, "draft": None, "done": False,
                "result": None, "at": now}
         AIJOBS[jid] = job
-        threading.Thread(target=_ai_run, args=(jid, job, nodes, text, chat, bool(d.get("approved"))), daemon=True).start()
+        threading.Thread(target=_ai_run, args=(jid, job, nodes, text, chat, True), daemon=True).start()
         return {"job": jid}
     if action == "aiundo":
         prev = p.get("ai_prev")

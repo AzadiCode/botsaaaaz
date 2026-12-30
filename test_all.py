@@ -268,13 +268,27 @@ assert not ai_builder.apply({}, {"upsert": {**_bad, **_fix}})[1]
 assert "⚠️" in ai_builder.report(_bad)
 print("ok  ربات نیمه‌وصلِ ایجنت رد می‌شود")
 _g["n2"]["buttons"][0][0]["go"] = "n3"
+_g["n3"]["next"] = {}
 _s = ai_builder.split_media(_g)
-assert not [n for n in _s.values() if n["cfg"].get("media") and n["buttons"]]
-assert _s["n2"]["cfg"]["media"] and _s[_s["n2"]["next"]["next"]]["buttons"] and not ai_builder.problems(_s)
-store.db.projects.insert_one({"_id": "sp", "owner": 9, "name": "s", "nodes": _g, "seq": 3, "updated": 0})
-_o = webapp.api(9, "open", {"id": "sp"})["graph"]["N"]
-assert _o["n2"]["k"] == "media" and _o["n4"]["k"] == "menu"
-print("ok  رسانه و منو دو بلوک جدا")
+_menu = _s["n3"]["buttons"] and [i for i in _s if i not in _g][0]
+assert _s["n1"]["next"]["next"] == ["n2", _menu] and _s["n2"]["cfg"]["media"] and not _s["n2"]["buttons"] and not ai_builder.problems(_s)
+
+
+class Sent(IO):
+    def __init__(self): self.got = []
+    def send(self, node, text, kb): self.got.append((bool(node["cfg"].get("media")), bool(kb)))
+
+
+_io, _st = Sent(), engine.fresh_state()
+engine.handle(_s, {"text": "/start"}, _st, {}, _io)
+assert _io.got == [(True, True)], _io.got
+_io.got = []
+engine.handle(_s, {"button": (_menu, 0, 0)}, _st, {}, _io)
+assert _io.got == [(False, True)], _io.got
+_io.got = []
+engine.handle(_s, {"button": ("n3", 0, 0)}, _st, {}, _io)          # بازگشت به خوش‌آمد: دوباره یک پیام
+assert _io.got == [(True, True)], _io.got
+print("ok  رسانه و منوی هم‌زمان یک پیام می‌شوند (شروع و بازگشت)")
 # رفت و برگشت موتور ↔ ویرایشگر برای همه‌ی انواع بلوک: هیچ اتصال یا تنظیمی نباید گم شود
 _V = {"command": "start", "match": "hi", "text": "<b>a</b>", "rules": "a = 1", "mode": "any", "var": "v", "value": "5", "op": "add",
       "coll": "c", "fields": "n={v}", "scope": "all", "url": "https://a.com/x", "method": "POST", "body": "{}", "headers": "A=b",

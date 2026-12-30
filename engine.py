@@ -315,6 +315,22 @@ def run(nodes, start, state, gvars, io, stack=None):
             run(nodes, s, state, gvars, io, list(stack))
 
 
+def run_with_media(nodes, target, state, gvars, io):
+    """دکمه به منویی می‌رسد که رسانه‌ی هم‌زمان دارد: هر دو دوباره به صورت یک پیام ارسال می‌شوند."""
+    def has_media(i):
+        return nodes.get(i, {}).get("type") == "message" and bool(nodes[i]["cfg"].get("media"))
+
+    if nodes.get(target, {}).get("type") == "message" and not has_media(target):
+        for n in nodes.values():
+            for v in n.get("next", {}).values():
+                group = targets(v)
+                if target in group and any(has_media(x) for x in group) and \
+                        all(nodes.get(x, {}).get("type") == "message" for x in group):
+                    start = {"id": "_group", "type": "command", "cfg": {}, "next": {"next": group}, "buttons": []}
+                    return run({**nodes, "_group": start}, "_group", state, gvars, io)
+    run(nodes, target, state, gvars, io)
+
+
 def fresh_state():
     return {"vars": {}, "wait": None, "replies": {}}
 
@@ -333,7 +349,7 @@ def handle(nodes, event, state, gvars, io):
         except (KeyError, IndexError):
             return False
         state["wait"] = None
-        run(nodes, target, state, gvars, io)
+        run_with_media(nodes, target, state, gvars, io)
         return True
     text = event.get("text") or ""
     triggers = [n for n in nodes.values() if n["type"] in registry.TRIGGERS]

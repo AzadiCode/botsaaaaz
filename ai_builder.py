@@ -25,15 +25,7 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - reply: چه ساختی یا عوض کردی، در چند خط. "next": حداکثر ۳ پیشنهاد کوتاه برای قدم بعد که با CATALOG ممکن است.
 - رسانه و دکمه هرگز در یک بخش نیستند، چون در ویرایشگر دو بلوک جدا هستند: بلوک رسانه (message با media و بدون buttons) و با next آن، بلوک منو (message با text و buttons).
 - next[port] می‌تواند فهرستی از چند مقصد باشد؛ فقط وقتی کاربر اجرای هم‌زمان خواست.
-- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.
-قالب دقیق مقدارها (همه رشته‌اند؛ در CATALOG ستاره یعنی اجباری):
-- rules: هر خط یک شرط «متغیر عملگر مقدار»، متغیر بدون آکولاد. عملگرها: = != > < >= <= contains empty filled. مثال: "age >= 18\\ncity = تهران"
-- pairs (fields و headers): هر خط «نام=مقدار»؛ مثال: "name={name}\\nphone={phone}" (شیء JSON نده).
-- lines (cases در branch): هر خط یک حالت؛ خروجی حالت اول c0، دوم c1 و…، بقیه next. حداکثر ۸ حالت.
-- choice: فقط کلید سمت چپ علامت = را بنویس (مثلاً "number").
-- var: نام متغیر بدون آکولاد و بدون فاصله.
-- media: {"kind":"photo","url":"https://..."} فقط وقتی کاربر خودش لینک داده.
-- دکمه: {"label":"ثبت","go":"n3"} یا {"label":"سایت","url":"https://..."}."""
+- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.""" + registry.guide() + """"""
 REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
 فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
 
@@ -85,6 +77,8 @@ def apply(nodes, out):
     for nid in out.get("delete") or []:
         new.pop(nid, None)
     for nid, n in (out.get("upsert") or {}).items():
+        n, wrong = registry.normalize(n)
+        errors += [f"{nid}: {m}" for m in wrong]
         spec = registry.NODES.get(n.get("type")) if isinstance(n, dict) else None
         if not re.fullmatch(r"n\d{1,4}", nid) or not spec:
             errors.append(f"{nid}: شناسه یا نوع نامعتبر")

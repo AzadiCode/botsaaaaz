@@ -87,3 +87,95 @@ def edges(node):
     for row in node.get("buttons", []):
         out += [("🔘 " + b["label"], b["go"]) for b in row if b.get("go")]
     return out
+
+
+# ───────── تنها مرجع قالب‌ها و الگوها: ایجنت، اصلاح خودکار و تست‌ها همه از این‌جا می‌خوانند ─────────
+FORMATS = {
+    "rules": "هر خط «متغیر عملگر مقدار»؛ عملگرها: = != > < >= <= contains empty filled",
+    "pairs": "هر خط «نام=مقدار» در یک رشته",
+    "lines": "هر خط یک حالت در یک رشته؛ خروجی‌ها به ترتیب c0..c7 و بقیه next",
+    "var": "نام متغیر بدون آکولاد و فاصله",
+    "html": "متن؛ متغیر به شکل {name}",
+    "line": "متن یک‌خطی",
+    "int": "عدد صحیح",
+    "command": "نام دستور لاتین بدون /",
+    "media": '{"kind":"photo","url":"https://..."} فقط با لینک واقعی کاربر',
+}
+
+
+def _n(t, cfg, next=None, buttons=None):
+    return {"type": t, "cfg": cfg, "next": next or {}, "buttons": buttons or []}
+
+
+PATTERNS = {
+    "منو با بازگشت": {
+        "n1": _n("command", {"command": "start"}, {"next": "n2"}),
+        "n2": _n("message", {"text": "سلام {first_name}! یک گزینه را انتخاب کنید."},
+                 buttons=[[{"label": "ℹ️ درباره ما", "go": "n3"}]]),
+        "n3": _n("message", {"text": "متن درباره ما"}, buttons=[[{"label": "⬅️ بازگشت", "go": "n2"}]])},
+    "فرم با ثبت و خبر به مدیر": {
+        "n1": _n("command", {"command": "start"}, {"next": "n2"}),
+        "n2": _n("ask", {"text": "نام شما؟", "var": "name"}, {"next": "n3"}),
+        "n3": _n("ask", {"text": "شماره موبایل؟", "var": "phone", "kind": "phone"}, {"next": "n4"}),
+        "n4": _n("save", {"coll": "orders", "fields": "name={name}\nphone={phone}"}, {"next": "n5"}),
+        "n5": _n("notify", {"text": "درخواست تازه: {name} - {phone}"}, {"next": "n6"}),
+        "n6": _n("message", {"text": "ثبت شد ✅"})},
+}
+
+
+def guide():
+    """بخش قالب‌ها و الگوهای دستور ایجنت."""
+    import json
+    lines = [f"- {k}: {v}" for k, v in FORMATS.items()]
+    lines += [f"الگوی درست «{name}»: " + json.dumps(p, ensure_ascii=False) for name, p in PATTERNS.items()]
+    return "\nقالب مقدارها:\n" + "\n".join(lines)
+
+
+def normalize(node):
+    """اشتباه‌های رایج مدل را بدون دور اصلاح درست می‌کند؛ خروجی: (بخش، ایرادهای قالب)."""
+    import re
+    spec = NODES.get(node.get("type")) if isinstance(node, dict) else None
+    if not spec:
+        return node, []
+    name_re = re.compile(r"(?:g\.)?[^\W\d]\w{0,30}")
+    cfg, errors = dict(node.get("cfg") or {}), []
+    for key, label, kind, _, _ in spec["fields"]:
+        v = cfg.get(key)
+        if v is None or v == "":
+            continue
+        if kind == "pairs" and isinstance(v, dict):
+            v = "\n".join(f"{a}={b}" for a, b in v.items())
+        if kind in ("pairs", "lines", "rules") and isinstance(v, list):
+            v = "\n".join(str(x) for x in v)
+        if kind == "rules":
+            v = str(v).replace("==", "=")
+        elif kind == "var":
+            v = str(v).strip().strip("{}").strip().replace(" ", "_")
+            if not name_re.fullmatch(v):
+                errors.append(f"«{label}» نام معتبر نیست: {v[:30]}")
+        elif kind == "command":
+            v = str(v).strip().lstrip("/").lower()
+            if not re.fullmatch(r"[a-z0-9_]{1,32}", v):
+                errors.append(f"«{label}» باید لاتین باشد: {v[:30]}")
+        elif kind.startswith("choice:"):
+            options = dict(x.split("=", 1) for x in kind[7:].split(","))
+            v = {label_: k for k, label_ in options.items()}.get(v, v)
+            if v not in options:
+                errors.append(f"«{label}» باید یکی از {', '.join(options)} باشد")
+        elif kind == "pairs" and any("=" not in x for x in str(v).splitlines() if x.strip()):
+            errors.append(f"«{label}»: هر خط باید نام=مقدار باشد")
+        cfg[key] = v
+    rows = []
+    for row in node.get("buttons") or []:
+        row = [row] if isinstance(row, dict) else row
+        if isinstance(row, list):
+            fixed = []
+            for b in row:
+                if isinstance(b, dict):
+                    b = dict(b)
+                    for alias in ("goto", "to", "next", "target"):
+                        if alias in b and not b.get("go"):
+                            b["go"] = b.pop(alias)
+                fixed.append(b)
+            rows.append(fixed)
+    return {**node, "cfg": cfg, "buttons": rows}, errors

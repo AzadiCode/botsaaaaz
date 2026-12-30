@@ -291,4 +291,18 @@ for _t, _spec in registry.NODES.items():
         _out = webapp.compile_graph(webapp.decompile(_all), _all)["n1"]
         assert _out["cfg"] == _cfg and _out["next"] == _links, (_t, _links, _out)
 print("ok  همه‌ی انواع بلوک در ویرایشگر سالم می‌مانند")
+# الگوهایی که به ایجنت داده می‌شود باید خودشان از همه‌ی بررسی‌ها و ویرایشگر سالم رد شوند
+for _name, _p in registry.PATTERNS.items():
+    _new, _err = ai_builder.apply({}, {"upsert": _p})
+    assert not _err, (_name, _err)
+    assert webapp.compile_graph(webapp.decompile(_new), _new) == _new, _name
+_new, _err = ai_builder.apply({}, {"upsert": {
+    "n1": {"type": "command", "cfg": {"command": "/Start"}, "next": {"next": "n2"}},
+    "n2": {"type": "ask", "cfg": {"text": "؟", "var": "{full name}", "kind": "عدد"}, "next": {"next": "n3"}},
+    "n3": {"type": "save", "cfg": {"coll": "c", "fields": {"a": "{full_name}"}}, "next": {"next": "n4"}},
+    "n4": {"type": "message", "cfg": {"text": "x"}, "buttons": [{"label": "b", "to": "n2"}]}}})
+assert not _err and _new["n2"]["cfg"]["kind"] == "number" and _new["n3"]["cfg"]["fields"] == "a={full_name}", _err
+assert _new["n4"]["buttons"] == [[{"label": "b", "go": "n2"}]]
+assert ai_builder.apply({}, {"upsert": {"n1": {"type": "ask", "cfg": {"text": "x", "var": "a", "kind": "date"}}}})[1]
+print("ok  یک مرجع واحد برای قالب‌ها؛ اشتباه‌های رایج مدل خودکار درست می‌شود")
 print("همه‌ی تست‌ها موفق بود")

@@ -248,4 +248,23 @@ assert "<b>BOT</b>" in c.text and c.rows[0][0]["callback_data"] == "ag:ok", c.ro
 assert not store.db.projects.find({"owner": 555}), "پیش‌نویس طرح نباید ذخیره شود"
 assert c.user["state"]["plan"].startswith("۱. هدف"), c.user["state"]
 print("ok  طرح هوش مصنوعی همراه با نقشه نمایش داده می‌شود و تا تایید ذخیره نمی‌شود")
+import webapp
+_m = lambda i, **c: {"id": i, "type": "message", "cfg": {"text": "x", **c}, "next": {}, "buttons": [[{"label": "b", "go": "n2"}]]}
+_g = {"n1": {"id": "n1", "type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}, "buttons": []},
+      "n2": _m("n2", media={"kind": "photo", "url": "https://a/b.jpg"}), "n3": _m("n3")}
+_g["n3"]["next"] = {"next": "n2"}
+_ui = webapp.decompile(_g)
+_back = webapp.compile_graph(_ui, _g)
+assert _ui["N"]["n2"]["k"] == "menu" and _back["n2"]["buttons"] and _back["n2"]["cfg"]["media"] and _back["n3"]["next"]
+_ui["N"]["n2"].update(k="media", out=[{"t": "", "to": None, "p": "next"}])
+assert webapp.refresh_ui(_ui, _g)["N"]["n2"]["k"] == "menu" and webapp.compile_graph(_ui, _g)["n2"]["buttons"]
+print("ok  دکمه‌های پیام عکس‌دار با ذخیره پاک نمی‌شوند")
+_c = lambda i, t, nx=None, btn=None: {"id": i, "type": t, "cfg": {"command": "start"} if t == "command" else {"text": "x"},
+                                      "next": {"next": nx} if nx else {}, "buttons": [[{"label": "b", "go": btn}]] if btn else []}
+_bad = {"n1": _c("n1", "command", "n2"), "n2": _c("n2", "message"), "n3": _c("n3", "message", btn="n2")}
+assert ai_builder.apply({}, {"upsert": _bad})[1], "بلوک بی‌ورودی نباید پذیرفته شود"
+_fix = {"n2": _c("n2", "message", btn="n3")}
+assert not ai_builder.apply({}, {"upsert": {**_bad, **_fix}})[1]
+assert "⚠️" in ai_builder.report(_bad)
+print("ok  ربات نیمه‌وصلِ ایجنت رد می‌شود")
 print("همه‌ی تست‌ها موفق بود")

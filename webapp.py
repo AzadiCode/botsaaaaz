@@ -122,8 +122,9 @@ def decompile(nodes):
         elif t == "message":
             n["kb"] = c.get("kb", "inline")
             if c.get("media"):
-                n["k"] = "media"
                 n["media"] = c.get("media")
+            if c.get("media") and not b.get("buttons"):
+                n["k"] = "media"
                 n["out"] = [po("next")]
             elif b.get("buttons"):
                 n["k"] = "menu"
@@ -187,6 +188,18 @@ def decompile(nodes):
             n["title"] = registry.title(b)
         N[nid] = n
     return {"N": N, "seq": max(int(x[1:]) for x in N)}
+
+
+def refresh_ui(ui, nodes):
+    """نمای ذخیره‌شده‌ای که دکمه‌ها را پنهان کرده دوباره ساخته می‌شود؛ جای بلوک‌ها می‌ماند."""
+    stale = any((ui["N"].get(i) or {}).get("k") == "media" and b.get("buttons") for i, b in nodes.items())
+    if not stale:
+        return None
+    g = decompile(nodes)
+    for i, n in g["N"].items():
+        old = ui["N"].get(i) or {}
+        n["x"], n["y"] = old.get("x", 0), old.get("y", 0)
+    return g
 
 
 def from_base(n, b, N):
@@ -330,7 +343,15 @@ def from_base(n, b, N):
             prev_old_row = old_row if old_row is not None else prev_old_row
         key = row_idx if (t == "message" and n.get("k") == "menu") else (old[0] if old else 1000 + index)
         rows.setdefault(key, []).append(x)
-    return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": [rows[i] for i in sorted(rows)]}
+    buttons = [rows[i] for i in sorted(rows)]
+    if t == "message" and b.get("buttons") and kind in ("menu", "media"):
+        # اتصال‌های «بعدی/خطا» در منو دیده نمی‌شوند؛ نباید با ذخیره پاک شوند
+        for p, v in b.get("next", {}).items():
+            if p not in nxt and tos(v, N):
+                nxt[p] = pack(tos(v, N))
+        if kind == "media":                    # نمای قدیمیِ بدون دکمه
+            buttons = [[{**x} for x in r if not x.get("go") or x["go"] in N] for r in b["buttons"]]
+    return {**b, "id": n["id"], "cfg": cfg, "next": nxt, "buttons": buttons}
 
 
 def compile_node(n, nid, N):
@@ -575,6 +596,9 @@ def _ai_finish(job, out, new, errors):
     if changed and errors:
         return {"error": "نتوانستم نسخهٔ سالمی بسازم: " + "؛ ".join(errors[:3])[:500], "next": ideas}
     if not changed:
+        if not plan and not out.get("question"):
+            msg = (msg + "\n\n" if msg else "") + "ℹ️ در ربات هیچ تغییری اعمال نشد.\n" + (
+                ai_builder.report(p["nodes"]) if p.get("nodes") else "")
         return {"changed": False, "message": msg or "تغییری لازم نبود.", "plan": plan, "next": ideas}
     if not new:
         return {"error": "نتیجهٔ خالی بود؛ چیزی تغییر نکرد."}
@@ -584,7 +608,7 @@ def _ai_finish(job, out, new, errors):
     store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
         "nodes": new, "ui": json.dumps(g, ensure_ascii=False), "ui_nodes": new, "base": new,
         "seq": max([int(x[1:]) for x in new] or [0]), "updated": time.time(), "ai_prev": prev}})
-    return {"graph": g, "changed": True, "message": msg or "ساخته شد.", "canUndo": True,
+    return {"graph": g, "changed": True, "message": (msg or "ساخته شد.") + "\n\n" + ai_builder.report(new), "canUndo": True,
             "name": str(out.get("name") or "")[:40], "next": ideas}
 
 
@@ -608,12 +632,14 @@ def _ai_run(jid, job, nodes, text, chat, approved):
                 job["dv"] += 1
         except Exception:
             job["lsig"] = None
+    ai_pool.TRACE.calls = []
     try:
         out, new, errors = ai_build(nodes, text, on_part=on_part, history=chat, approved=approved, pid=job["pid"],
                                     status=lambda s: job.update(status=s))
         res = {"error": "لغو شد."} if job.get("cancel") else _ai_finish(job, out, new, errors)
     except Exception as e:
         res = {"error": ai_pool.explain(e) + " دوباره تلاش کنید."}
+    res["took"] = ai_pool.trace_text(time.time() - job["at"])
     job["result"], job["done"], job["end"] = res, True, time.time()
 
 
@@ -664,7 +690,12 @@ def api(uid, action, d):
         return {"error": "پروژه پیدا نشد."}
     if action == "open":
         if p.get("ui") and p.get("ui_nodes") == p["nodes"]:
-            return {"project": info(p), "graph": json.loads(p["ui"])}
+            ui = json.loads(p["ui"])
+            g = refresh_ui(ui, p["nodes"])
+            if g:
+                store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
+                    "ui": json.dumps(g, ensure_ascii=False), "base": p["nodes"]}})
+            return {"project": info(p), "graph": g or ui}
         g = decompile(p["nodes"])          # ساخته یا تغییرکرده با هوش مصنوعی
         store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
             "ui": json.dumps(g, ensure_ascii=False), "ui_nodes": p["nodes"], "base": p["nodes"]}})

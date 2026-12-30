@@ -9,6 +9,14 @@ log = logging.getLogger("studio")
 HEALTH = {}   # model -> ok, fail, sec, bad_until, error  (در حافظه؛ با ری‌استارت صفر می‌شود)
 
 
+TRACE = threading.local()   # تماس‌های مدل در درخواست جاری
+
+
+def trace_text(total):
+    calls = getattr(TRACE, "calls", [])
+    return f"⏱ {round(total)}ث" + "".join(f" · {m.split('@')[-1]} {s}ث{'' if ok else ' ✖'}" for m, s, ok in calls)
+
+
 def settings():
     return {"_id": "models", "added": [], "off": [], "primary": "", "providers": {}, **(store.db.meta.find_one({"_id": "models"}) or {})}
 
@@ -166,9 +174,13 @@ def ask(messages, on_part=None, timeout=90, deadline=None):
         left = deadline - time.time()
         if left < 5:
             break
+        started, calls = time.time(), getattr(TRACE, "calls", [])
         try:
-            return call(model, messages, timeout=min(timeout, left), on_part=on_part)
+            out = call(model, messages, timeout=min(timeout, left), on_part=on_part)
+            calls.append((model, round(time.time() - started), True))
+            return out
         except Exception as e:
+            calls.append((model, round(time.time() - started), False))
             log.warning("ai model %s: %s", model, HEALTH[model]["error"])
             last = e
     raise last

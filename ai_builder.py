@@ -12,6 +12,8 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - شناسه‌ها n1,n2,... ؛ در upsert هر بخش کامل نوشته شود و بخش‌های بدون تغییر نیایند.
 - buttons فقط روی message: ردیف‌ها [[{"label":"..","go":"n3"}]] یا url؛ رنگ اختیاری: "style":"success" (سبز) یا "primary" (آبی) یا "danger" (قرمز).
 - متغیر در متن {name} ، سراسری {g.name} ، شناسه ادمین و مقدارهای نامعلوم را از خود کاربر بپرس.
+- هر بخشِ غیر شروع‌کننده باید ورودی داشته باشد (next یا دکمه‌ای که go آن به آن برسد). منو یعنی: دکمه‌ها روی پیام اصلی‌اند و هر دکمه go به بخش خودش دارد؛ دکمه‌ی بازگشتِ آن بخش go به پیام اصلی.
+- پیش از ادعای «وصل شد»، مسیر هر دکمه را در CURRENT و upsert دنبال کن. اگر کاربر از خرابی گفت، PROBLEMS را رفع کن و بخش اصلاح‌شده را واقعاً در upsert بفرست.
 - اگر ابهام اساسی است فقط question را پر کن و چیزی نساز.
 - اگر موتور کاری را نمی‌تواند، وانمود نکن: در reply بگو و در gaps ثبت کن. برای نیاز مشابه، همان key موجود در KNOWN_GAPS را بده.
 - برای عیب‌یابی، PROBLEMS و LOGS را بررسی و علت را ساده بگو.
@@ -43,6 +45,21 @@ def catalog():
                 "ports": list(s["ports"])} for t, s in registry.NODES.items()}
 
 
+def problems(nodes):
+    """ایرادهایی که خروجی ایجنت با آن‌ها پذیرفته نمی‌شود: خطاها، بلوک بی‌ورودی و متغیر بی‌مقدار."""
+    return [(n, m) for level, n, m in validate.check(nodes)
+            if level == "error" or "هیچ مسیری" in m or "مقداردهی نمی‌شود" in m]
+
+
+def report(nodes):
+    """گزارش واقعی از روی خود گراف؛ به ادعای مدل تکیه نمی‌شود."""
+    bad = problems(nodes)
+    if not bad:
+        return f"🔎 بررسی خودکار اتصال‌ها: هر {len(nodes)} بخش از شروع قابل دسترسی است."
+    return "⚠️ بررسی خودکار هنوز ایراد می‌بیند:\n" + "\n".join(
+        (f"بخش {n[1:]}: " if n else "") + m for n, m in bad[:5])
+
+
 def apply(nodes, out):
     """تغییرات را روی کپی اعمال و سخت‌گیرانه بررسی می‌کند: (nodes, errors)."""
     new, errors = copy.deepcopy(nodes), []
@@ -53,7 +70,10 @@ def apply(nodes, out):
         if not re.fullmatch(r"n\d{1,4}", nid) or not spec:
             errors.append(f"{nid}: شناسه یا نوع نامعتبر")
             continue
-        cfg, nxt, rows = n.get("cfg") or {}, n.get("next") or {}, n.get("buttons") or []
+        cfg, nxt, rows = dict(n.get("cfg") or {}), n.get("next") or {}, n.get("buttons") or []
+        media = cfg.get("media")
+        if media and not (isinstance(media, dict) and media.get("kind") and (media.get("url") or media.get("file_id"))):
+            cfg.pop("media")                   # رسانه‌ی خیالیِ بدون فایل
         bad = set(cfg) - {f[0] for f in spec["fields"]} - {"kb"} | set(nxt) - set(spec["ports"])
         if bad:
             errors.append(f"{nid}: کلید ناشناخته {sorted(bad)}")
@@ -66,8 +86,8 @@ def apply(nodes, out):
     if not errors:
         try:
             # ایرادهایی که از قبل در ربات بوده، مانع یک تغییر دیگر نمی‌شوند
-            before = {(n, m) for level, n, m in validate.check(nodes) if level == "error"} if nodes else set()
-            errors = [f"{n}: {m}" for level, n, m in validate.check(new) if level == "error" and (n, m) not in before]
+            before = set(problems(nodes)) if nodes else set()
+            errors = [f"{n}: {m}" for n, m in problems(new) if (n, m) not in before]
         except Exception as e:
             errors = ["ساختار نامعتبر: " + type(e).__name__]
     return new, errors
@@ -169,6 +189,8 @@ def build(ctx, p, request, approved=False):
         return show("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. ایرادها:\n" + esc("\n".join(errors[:3])[:700])
                     + "\nدرخواست را مرحله‌ای بفرستید.")
     answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:1400]
+    if changed:
+        answer += "\n\n" + report(new)
     if not changed and not p:
         ctx.state({"s": "ai", "pid": "", "asked": request[-1500:]})
         return ctx.view(esc(answer))

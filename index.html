@@ -326,7 +326,7 @@ function txt(n){const k=n.k;if(k=='set')return (n.v||'?')+' '+(OPS[n.op||'set']|
 const NEWTXT={start:'/help',msg:'متن پیام',media:'توضیح رسانه (اختیاری)',menu:'یک گزینه را انتخاب کنید',ask:'سؤال خود را بنویسید',cond:'',branch:'',set:'',save:'records',load:'records',erase:'records',api:'https://example.com',delay:'5',note:'اعلان تازه',sub:'',join:'برای ادامه در کانال عضو شوید'};
 const backIdx=n=>n.k=='sub'?1:n.k=='branch'?n.out.length-1:0;
 function draw(){mapDirty=true;let E='',H='';for(const n of Object.values(N)){const ti=tinfo(n),t=n.title||ti[0],col=ti[1],many=n.out.length>1;n.out.forEach((o,x)=>{for(const k of tgs(o)){const q=N[k];if(q){const p=curve(n.x,py(n,x),q.x+W,q.y+33);E+=`<path class="h" data-e="${n.id}:${x}:${k}" d="${p}"/><path class="e ${hot.includes(n.id)&&hot.includes(q.id)?'live':''}" d="${p}"/>`}}});
-H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id||act.has(n.id)?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(ti[2])}</span><div><b>${esc(t)}</b><div class="tx" dir="auto">${esc(txt(n))}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" data-in="1" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
+H+=`<div class="nd ${sel==n.id?'on':''} ${cur==n.id||act.has(n.id)?'run':''}" data-n="${n.id}" style="--c:${col};left:${n.x}px;top:${n.y}px"><div class="face"><span class="ic">${ico(ti[2])}</span><div><b>${esc(t)}</b><div class="tx" dir="auto">${esc(plain(txt(n)))}</div></div></div>${many?n.out.map(o=>`<div class="out">${esc(o.t)}</div>`).join(''):''}${n.k!='start'?'<i class="pt" data-in="1" style="right:-6px;top:27px"></i>':''}${n.out.map((o,x)=>`<i class="pt" data-p="${x}" style="left:-6px;top:${py(n,x)-n.y-6}px"></i>`).join('')}</div>`}
 $('#w').innerHTML=`<svg>${E}<path id="tmp" class="e"/></svg>`+H;view();mark()}
 function view(){$('#w').style.transform=`translate(${V.x}px,${V.y}px) scale(${V.z})`;const cvb=$('#cv');if(/^(dots|grid|plus|line)$/.test(SET.pat)){cvb.style.setProperty('--bx',V.x+'px');cvb.style.setProperty('--by',V.y+'px')}cvb.style.setProperty('--bz',V.z);const all=Object.values(N);if(!all.length){$('#map').innerHTML='';mapNodes='';mapDirty=true;return}const r=$('#cv').getBoundingClientRect();if(mapDirty||!mapNodes){mapNodes=all.map(n=>`<rect x=\"${n.x}\" y=\"${n.y}\" width=\"188\" height=\"${hgt(n)}\" rx=\"12\" fill=\"${tinfo(n)[1]}\"/>`).join('');mapDirty=false}const xs=all.map(n=>n.x),ys=all.map(n=>n.y);$('#map').setAttribute('viewBox',`${Math.min(...xs)-60} ${Math.min(...ys)-60} ${Math.max(...xs)-Math.min(...xs)+308} ${Math.max(...ys)-Math.min(...ys)+240}`);$('#map').innerHTML=mapNodes+`<rect x="${-V.x/V.z}" y="${-V.y/V.z}" width="${r.width/V.z}" height="${r.height/V.z}" fill="none" stroke="#fff" stroke-width="6"/>`
 }function zoom(f,cx=$('#cv').clientWidth/2,cy=$('#cv').clientHeight/2){const z=Math.min(1.6,Math.max(.3,V.z*f));f=z/V.z;V={x:cx-(cx-V.x)*f,y:cy-(cy-V.y)*f,z};view()}
@@ -505,7 +505,8 @@ function aiHello(){aiSay('سلام! من ایجنت ربات‌ساز هستم. 
 function aiChips(list){$('#aichips').innerHTML=(list||[]).slice(0,4).map(q=>`<button data-q="${esc(q)}" onclick="aiAsk(this.dataset.q)">${esc(q)}</button>`).join('')}
 function aiCanon(v,kind,out){if(Array.isArray(v))return v.map(x=>aiCanon(x,kind,out));if(v&&typeof v==='object'){const o={},nk=v.k||kind;for(const k of Object.keys(v).sort()){if(k=='x'||k=='y'||k=='src'||k=='p')continue;if(k=='t'&&out&&nk!='menu')continue;o[k]=aiCanon(v[k],nk,k=='out')}return o}return v}
 function aiDiff(orig){const fresh=[],changed=[];for(const id of flowOrder()){const n=N[id];if(!n)continue;const o=orig[id];if(!o)fresh.push(id);else if(JSON.stringify(aiCanon(o))!==JSON.stringify(aiCanon(n)))changed.push(id)}return{fresh,changed}}
-function aiRowHtml(id,tag){const n=N[id];if(!n)return'';const ti=tinfo(n),txt=((n.text||n.title||ti[0])+'').replace(/\s+/g,' ').slice(0,42);return`<div class="airow2"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><b>${esc(txt)}</b><em class="${tag=='تازه'?'n':''}">${tag}</em></div>`}
+function plain(s){return String(s??'').replace(/<\/?[a-z][^<>]*>/gi,'')}
+function aiRowHtml(id,tag){const n=N[id];if(!n)return'';const ti=tinfo(n),txt=plain(n.text||n.title||ti[0]).replace(/\s+/g,' ').slice(0,42);return`<div class="airow2"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><b>${esc(txt)}</b><em class="${tag=='تازه'?'n':''}">${tag}</em></div>`}
 function aiFillRows(bub,d){const list=bub.querySelector('.ail');if(!list)return;const items=[...d.fresh.map(id=>[id,'تازه']),...d.changed.map(id=>[id,'تغییر'])],cut=14;list.innerHTML=items.slice(0,cut).map(([id,t])=>aiRowHtml(id,t)).join('')+(items.length>cut?`<div class="aisum">و ${(items.length-cut).toLocaleString('fa')} بلوک دیگر</div>`:'');aiEnd()}
 function aiApplyGraph(g){
 const prev=N,pseq=seq,oldIds=new Set(Object.keys(prev)),oldPos={};
@@ -593,7 +594,7 @@ if(res.changed&&res.graph&&res.graph.N){
  AIUNDO=true;aiApplyGraph(res.graph);
  const df=aiDiff(AIORIGN);amt.textContent=msg;aiFillRows(bub,df);
  act.innerHTML='<button class="aiundo" onclick="aiUndo(this)">↩️ برگرداندن</button>';
- aiSt('ساخته و وصل شد ✅');
+ aiSt('ساخته و وصل شد ✅ '+(res.took||''));
  AICH.push({role:'assistant',content:msg});
  aiChips(res.next||[]);
 }else{
@@ -602,7 +603,7 @@ if(res.changed&&res.graph&&res.graph.N){
  if(res.plan&&res.plan!=msg){const pd=bub.querySelector('.aipl');pd.hidden=false;pd.textContent=res.plan}
  AICH.push({role:'assistant',content:(msg+(res.plan?'\n'+res.plan:'')).slice(0,1200)});
  if(res.plan){AIPEND={text:q};act.innerHTML='<button class="go" onclick="aiConfirmPlan()">✅ همین را بساز</button><button onclick="aiCancelPlan(this)">✖️ لغو</button>'}
- aiSt('');
+ aiSt(res.took||'');
  aiChips(res.next||[]);
 }
 aiEnd();requestAnimationFrame(aiFit);

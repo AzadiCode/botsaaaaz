@@ -48,25 +48,66 @@ def order():
     return ready or on
 
 
-def read_stream(r, on_part):
-    text, raw = "", []
+class AIError(Exception):
+    """خطای قابل‌توضیح برای کاربر."""
+
+
+def explain(e):
+    """علت واقعی خطا به زبان ساده (بدون آدرس یا کلید)."""
+    if isinstance(e, AIError):
+        return str(e)
+    code = getattr(getattr(e, "response", None), "status_code", None)
+    if code:
+        return {401: "کلید سرویس هوش مصنوعی پذیرفته نشد.", 403: "سرویس هوش مصنوعی دسترسی نداد.",
+                404: "نام مدل یا آدرس سرویس اشتباه است.", 413: "درخواست برای این مدل بیش از حد بزرگ است.",
+                429: "سهمیه‌ی سرویس هوش مصنوعی پر شده؛ کمی بعد دوباره بفرستید."}.get(
+                    code, f"سرویس هوش مصنوعی خطای {code} داد.")
+    if isinstance(e, requests.Timeout):
+        return "مدل در زمان مقرر پاسخ نداد."
+    return "ارتباط با هوش مصنوعی برقرار نشد."
+
+
+def read_stream(r, on_part, deadline):
+    """خروجی: (متن، finish_reason)."""
+    text, raw, finish = "", [], None
     for line in r.iter_lines():
+        if time.time() > deadline:
+            raise AIError("پاسخ مدل بیش از حد طول کشید.")
         line = line.decode("utf-8", "replace")
         raw.append(line)
         if line.startswith("data:") and "[DONE]" not in line:
             for c in json.loads(line[5:]).get("choices") or []:
                 text += (c.get("delta") or {}).get("content") or ""
+                finish = c.get("finish_reason") or finish
             on_part(text)
-    # سرویسی که استریم ندارد، پاسخ کامل معمولی می‌دهد
     if text:
-        return text
+        return text, finish
+    # سرویسی که استریم ندارد، پاسخ کامل معمولی می‌دهد
     try:
-        return json.loads("\n".join(raw))["choices"][0]["message"]["content"]
+        c = json.loads("\n".join(raw))["choices"][0]
+        return c["message"]["content"], c.get("finish_reason")
     except (ValueError, KeyError, IndexError):
-        try:
-            return r.json()["choices"][0]["message"]["content"]
-        except Exception:
-            return "\n".join(raw)
+        return "\n".join(raw), finish
+
+
+def join_parts(head, tail):
+    """ادامه‌ی پاسخ را می‌چسباند؛ قاب کد و تکرارِ انتهای قبلی حذف می‌شود."""
+    tail = re.sub(r"^\s*```(?:json)?[ \t]*\n?", "", tail)
+    for n in range(min(len(head), len(tail), 200), 15, -1):
+        if head.endswith(tail[:n]):
+            return head + tail[n:]
+    return head + tail
+
+
+def parse(content):
+    text = re.sub(r"<think>.*?</think>", "", content or "", flags=re.S)
+    try:
+        out = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    except ValueError:
+        raise AIError("پاسخ مدل ناقص یا خراب بود.")
+    if not isinstance(out, dict):
+        raise AIError("پاسخ مدل ساختار درستی نداشت.")
+    return out
 
 
 def call(model, messages, timeout=90, on_part=None):
@@ -74,33 +115,59 @@ def call(model, messages, timeout=90, on_part=None):
     url, key, name = provider(model)
     url = url.rstrip("/").removesuffix("/chat/completions")
     started = time.time()
+    deadline = started + timeout
     try:
-        extra = {"stream": True} if on_part else {}
-        r = requests.post(url + "/chat/completions", timeout=timeout, stream=bool(on_part),
-                          headers={"Authorization": "Bearer " + key},
-                          json={"model": name, "messages": messages, "temperature": 0.2,
-                                "max_tokens": int(config.env("AI_MAX_TOKENS", "8000")), **extra})
-        r.raise_for_status()
-        content = read_stream(r, on_part) if on_part else r.json()["choices"][0]["message"]["content"]
-        text = re.sub(r"<think>.*?</think>", "", content, flags=re.S)
-        try:
-            out = json.loads(text[text.index("{"):text.rindex("}") + 1])
-        except (ValueError, IndexError):
-            out = json.loads(text.strip())
+        full, sent = "", messages
+        for _ in range(3):                      # پاسخ قطع‌شده تا دو بار ادامه داده می‌شود
+            left = deadline - time.time()
+            if left < 3:
+                raise AIError("مدل در زمان مقرر پاسخ را کامل نکرد.")
+            extra = {"stream": True} if on_part else {}
+            r = requests.post(url + "/chat/completions", timeout=left, stream=bool(on_part),
+                              headers={"Authorization": "Bearer " + key},
+                              json={"model": name, "messages": sent, "temperature": 0.2,
+                                    "max_tokens": int(config.env("AI_MAX_TOKENS", "8000")), **extra})
+            r.raise_for_status()
+            if on_part:
+                content, finish = read_stream(r, lambda t, head=full: on_part(join_parts(head, t) if head else t), deadline)
+            else:
+                c = r.json()["choices"][0]
+                content, finish = c["message"]["content"], c.get("finish_reason")
+            full = join_parts(full, content or "") if full else (content or "")
+            if finish != "length":
+                break
+            if not full.strip():
+                raise AIError("سقف توکن مدل پر شد و پاسخی نداد؛ AI_MAX_TOKENS را بیشتر کنید.")
+            sent = messages + [{"role": "assistant", "content": full},
+                               {"role": "user", "content": "پاسخ قطع شد. فقط ادامه را دقیقاً از همان نویسه بنویس؛ بدون تکرار و توضیح."}]
+        else:
+            raise AIError("پاسخ مدل بزرگ‌تر از سقف بود؛ درخواست را مرحله‌ای بفرستید.")
+        out = parse(full)
     except Exception as e:
         code = getattr(getattr(e, "response", None), "status_code", None)
         rest = {404: 21600, 401: 1800, 403: 1800, 429: 300}.get(code, 600 if code and code >= 500 else 120)
+        if isinstance(e, AIError):
+            rest = 30
         h.update(fail=h["fail"] + 1, bad_until=time.time() + rest, error=str(code or type(e).__name__))
         raise
     h.update(ok=h["ok"] + 1, sec=round(time.time() - started, 1), bad_until=0, error="")
     return out
 
 
-def ask(messages, on_part=None, timeout=90):
-    last = RuntimeError("هیچ مدل فعالی نیست")
+def budget():
+    """سقف زمان کل یک درخواست کاربر (ثانیه)."""
+    return int(config.env("AI_TOTAL_SECONDS", "240"))
+
+
+def ask(messages, on_part=None, timeout=90, deadline=None):
+    deadline = deadline or time.time() + budget()
+    last = AIError("هیچ مدل فعالی نیست.")
     for model in order()[:int(config.env("AI_MAX_MODEL_TRIES", "4"))]:
+        left = deadline - time.time()
+        if left < 5:
+            break
         try:
-            return call(model, messages, timeout=timeout, on_part=on_part)
+            return call(model, messages, timeout=min(timeout, left), on_part=on_part)
         except Exception as e:
             log.warning("ai model %s: %s", model, HEALTH[model]["error"])
             last = e

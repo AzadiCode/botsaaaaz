@@ -566,7 +566,7 @@ try{
  AIJOB=st.job;
  const t0=Date.now();
  while(AIREQ==token){
-  if(Date.now()-t0>180000)throw{msg:'ایجنت طولانی جواب نداد؛ دوباره تلاش کنید.'};
+  if(Date.now()-t0>300000)throw{msg:'ایجنت طولانی جواب نداد؛ دوباره تلاش کنید.'};
   const r=await srv('aijob',{job:AIJOB,dv},12000);
   if(AIREQ!=token)return;
   if(r.error)throw{msg:r.error};
@@ -574,6 +574,7 @@ try{
   const p=(r.reply||r.plan||r.question||'').trim();
   if(p&&p!=lastText){lastText=p;bub.classList.remove('typing');bub.querySelector('.amt').textContent=p;aiEnd()}
   if(r.draft&&r.draft.N){gotDraft=true;aiApplyGraph(r.draft);const df=aiDiff(AIORIGN);aiFillRows(bub,df);aiSt('در حال ساخت… '+(df.fresh.length+df.changed.length).toLocaleString('fa')+' تغییر دیده شد',0,true);requestAnimationFrame(aiFit)}
+  if(r.status&&!r.done)aiSt(r.status,0,true);
   if(r.done){res=r.result||{error:'پاسخ نامعتبر بود.'};break}
   await new Promise(z=>setTimeout(z,320));
  }

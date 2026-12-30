@@ -24,14 +24,22 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - دو روش معتبر ساخت (هر دو را بفهم و به‌جای هم بتوانی بسازی):
   ۱) بلوک چسبیده: یک بخش message می‌تواند هم‌زمان text + media + buttons داشته باشد (همه در یک node). اگر کاربر خواست جمع‌وجور، به‌جای چند بلوک جدا یک message با ترکیب بساز.
   ۲) خروجی چندتایی: next[port] می‌تواند فهرستی از چند مقصد باشد، مثلاً {"next":["n3","n4"]}. موتور آن‌ها را هم‌زمان اجرا می‌کند و بلوک‌های پیام مجاور را در یک پیام واحد (متن+رسانه+دکمه) می‌فرستد. برای فلوهای جمع‌وجور از فهرست استفاده کن.
-- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES."""
+- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.
+قالب دقیق مقدارها (همه رشته‌اند؛ در CATALOG ستاره یعنی اجباری):
+- rules: هر خط یک شرط «متغیر عملگر مقدار»، متغیر بدون آکولاد. عملگرها: = != > < >= <= contains empty filled. مثال: "age >= 18\\ncity = تهران"
+- pairs (fields و headers): هر خط «نام=مقدار»؛ مثال: "name={name}\\nphone={phone}" (شیء JSON نده).
+- lines (cases در branch): هر خط یک حالت؛ خروجی حالت اول c0، دوم c1 و…، بقیه next. حداکثر ۸ حالت.
+- choice: فقط کلید سمت چپ علامت = را بنویس (مثلاً "number").
+- var: نام متغیر بدون آکولاد و بدون فاصله.
+- media: {"kind":"photo","url":"https://..."} فقط وقتی کاربر خودش لینک داده.
+- دکمه: {"label":"ثبت","go":"n3"} یا {"label":"سایت","url":"https://..."}."""
 REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
 فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
 
 
 def catalog():
     # از registry ساخته می‌شود؛ هر قابلیت تازه‌ی موتور خودکار به هوش مصنوعی می‌رسد
-    return {t: {"what": s["what"], "cfg": {f[0]: f[2] + ("*" if f[4] else "") for f in s["fields"]},
+    return {t: {"what": s["what"], "cfg": {f[0]: f"{f[1]} [{f[2]}]" + ("*" if f[4] else "") for f in s["fields"]},
                 "ports": list(s["ports"])} for t, s in registry.NODES.items()}
 
 
@@ -57,10 +65,39 @@ def apply(nodes, out):
         errors.append("تعداد بخش‌ها بیش از سقف است")
     if not errors:
         try:
-            errors = [f"{n}: {m}" for level, n, m in validate.check(new) if level == "error"]
+            # ایرادهایی که از قبل در ربات بوده، مانع یک تغییر دیگر نمی‌شوند
+            before = {(n, m) for level, n, m in validate.check(nodes) if level == "error"} if nodes else set()
+            errors = [f"{n}: {m}" for level, n, m in validate.check(new) if level == "error" and (n, m) not in before]
         except Exception as e:
             errors = ["ساختار نامعتبر: " + type(e).__name__]
     return new, errors
+
+
+def generate(nodes, messages, on_part=None, status=None, tries=3):
+    """ساخت و اصلاح با یک سقف زمانی مشترک؛ دورهای اصلاح فقط بخش‌های خراب را می‌خواهند."""
+    deadline = time.time() + ai_pool.budget()
+    out = ai_pool.ask(messages, on_part, 180, deadline=deadline)
+    new, errors = apply(nodes, out)
+    for attempt in range(2, tries + 1):
+        if not errors or not (out.get("upsert") or out.get("delete")):
+            break
+        if status:
+            status(f"🔧 در حال اصلاح {len(errors)} خطا (دور {attempt} از {tries})…")
+        follow = messages + [
+            {"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
+            {"role": "user", "content": "این خطاها را اصلاح کن. فقط JSON با بخش‌های خراب یا تازه در upsert (هر بخش کامل) "
+                                        "و در صورت نیاز delete بده؛ بخش‌های سالم را تکرار نکن: " + json.dumps(errors, ensure_ascii=False)}]
+        try:
+            fix = ai_pool.ask(follow, None, 90, deadline=deadline)
+            upsert = {**(out.get("upsert") or {}), **(fix.get("upsert") or {})}
+            drop = set(out.get("delete") or []) - set(fix.get("upsert") or {}) | set(fix.get("delete") or [])
+            upsert = {k: v for k, v in upsert.items() if k not in set(fix.get("delete") or [])}
+            out = {**out, "upsert": upsert, "delete": sorted(drop)}
+            new, errors = apply(nodes, out)
+        except Exception as e:
+            log.warning("ai repair: %s", type(e).__name__)
+            break
+    return out, new, errors
 
 
 def report_gap(ctx, key, need, missing):
@@ -112,14 +149,8 @@ def build(ctx, p, request, approved=False):
         return ctx.view(preview.compose(tree, answer), rows)
     messages = [{"role": "system", "content": RULES},
                 {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
-    for _ in range(3):
-        out = ai_pool.ask(messages, preview.live(ctx, nodes, "⏳ در حال ساخت…"), timeout=180)
-        new, errors = apply(nodes, out)
-        changed = bool(out.get("upsert") or out.get("delete"))
-        if not changed or not errors:
-            break
-        messages += [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
-                     {"role": "user", "content": "خطاها را اصلاح و JSON کامل را دوباره بده: " + json.dumps(errors, ensure_ascii=False)}]
+    out, new, errors = generate(nodes, messages, preview.live(ctx, nodes, "⏳ در حال ساخت…"), ctx.view)
+    changed = bool(out.get("upsert") or out.get("delete"))
     plan = str(out.get("plan") or "").strip()
     answer = str(out.get("question") or out.get("reply") or "").strip()
     draft = new if changed and not errors else None
@@ -135,7 +166,8 @@ def build(ctx, p, request, approved=False):
         report_gap(ctx, g.get("key"), g.get("need") or request, g.get("missing"))
     if changed and errors:
         report_gap(ctx, "ai_build_failed", request, "; ".join(errors[:4]))
-        return show("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. درخواست را ساده‌تر یا مرحله‌ای بفرستید.")
+        return show("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. ایرادها:\n" + esc("\n".join(errors[:3])[:700])
+                    + "\nدرخواست را مرحله‌ای بفرستید.")
     answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:1400]
     if not changed and not p:
         ctx.state({"s": "ai", "pid": "", "asked": request[-1500:]})
@@ -199,7 +231,7 @@ def submit(ctx, pid, text, approved=False):
             after = build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
         except Exception as e:
             log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
-            ctx.say("خطا در ارتباط با هوش مصنوعی؛ دوباره بفرستید.")
+            ctx.say("❌ " + esc(ai_pool.explain(e)) + " دوباره بفرستید.")
         finally:
             BUSY.discard(ctx.uid)
         if after:

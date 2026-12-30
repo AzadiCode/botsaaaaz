@@ -464,23 +464,17 @@ def compile_graph(g, base=None):
     return nodes
 
 
-def ai_build(nodes, request, tries=3, on_part=None, history=None, approved=True):
+def ai_build(nodes, request, tries=3, on_part=None, history=None, approved=True, pid=None, status=None):
     """درخواست کاربر را با هوش مصنوعی به بخش‌های موتور تبدیل می‌کند؛ خروجی: (پاسخ مدل، بخش‌ها، خطاها)."""
+    logs = store.db.logs.find({"pid": pid}).sort("t", -1).limit(8) if pid else []
     info = {"CATALOG": ai_builder.catalog(), "CURRENT": nodes, "APPROVED": bool(approved),
             "HISTORY": ["%s: %s" % (h.get("role"), str(h.get("content"))[:400]) for h in (history or [])][-8:],
             "PROBLEMS": validate.check(nodes) if nodes else [],
+            "LOGS": [str(x.get("msg"))[:200] for x in logs],
             "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
     messages = [{"role": "system", "content": ai_builder.RULES},
                 {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
-    out, new, errors = {}, dict(nodes), []
-    for attempt in range(tries):
-        out = ai_pool.ask(messages, on_part if attempt == 0 else None, 180)
-        new, errors = ai_builder.apply(nodes, out)
-        if not (out.get("upsert") or out.get("delete")) or not errors:
-            break
-        messages += [{"role": "assistant", "content": json.dumps(out, ensure_ascii=False)},
-                     {"role": "user", "content": "خطاها را اصلاح و JSON کامل را دوباره بده: " + json.dumps(errors, ensure_ascii=False)}]
-    return out, new, errors
+    return ai_builder.generate(nodes, messages, on_part, status, tries)
 
 
 AIJOBS = {}      # شناسهٔ کار → وضعیت زندهٔ درخواست هوش مصنوعی در مینی‌اپ
@@ -579,7 +573,7 @@ def _ai_finish(job, out, new, errors):
     plan = str(out.get("plan") or "").strip()[:1500]
     ideas = [str(x)[:70] for x in (out.get("next") or [])[:3]]
     if changed and errors:
-        return {"error": "نتوانستم نسخهٔ سالمی بسازم؛ درخواست را ساده‌تر بنویسید.", "next": ideas}
+        return {"error": "نتوانستم نسخهٔ سالمی بسازم: " + "؛ ".join(errors[:3])[:500], "next": ideas}
     if not changed:
         return {"changed": False, "message": msg or "تغییری لازم نبود.", "plan": plan, "next": ideas}
     if not new:
@@ -615,10 +609,11 @@ def _ai_run(jid, job, nodes, text, chat, approved):
         except Exception:
             job["lsig"] = None
     try:
-        out, new, errors = ai_build(nodes, text, on_part=on_part, history=chat, approved=approved)
+        out, new, errors = ai_build(nodes, text, on_part=on_part, history=chat, approved=approved, pid=job["pid"],
+                                    status=lambda s: job.update(status=s))
         res = {"error": "لغو شد."} if job.get("cancel") else _ai_finish(job, out, new, errors)
-    except Exception:
-        res = {"error": "ارتباط با هوش مصنوعی برقرار نشد؛ دوباره تلاش کنید."}
+    except Exception as e:
+        res = {"error": ai_pool.explain(e) + " دوباره تلاش کنید."}
     job["result"], job["done"], job["end"] = res, True, time.time()
 
 
@@ -648,7 +643,7 @@ def api(uid, action, d):
         job = AIJOBS.get(str(d.get("job") or ""))
         if not job or job["uid"] != uid:
             return {"error": "درخواست پیدا نشد؛ دوباره بفرستید."}
-        r = {"done": job["done"], "v": job["v"], "dv": job["dv"]}
+        r = {"done": job["done"], "v": job["v"], "dv": job["dv"], "status": job.get("status", "")}
         if not job["done"]:
             raw = job.get("text") or ""
             r.update(reply=_partial(raw, "reply"), plan=_partial(raw, "plan"), question=_partial(raw, "question"))

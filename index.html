@@ -765,19 +765,30 @@ async function srvPublish(){if(!PID)return toast('اول یک ربات بساز�
 window.addEventListener('online',()=>ping());window.addEventListener('offline',()=>{if(NET!='off')setNet('off')});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});setInterval(()=>ping(),8000);paintNet('wait');boot();ping();
 </script></html>
 <style>
-#bot{position:absolute;z-index:6;width:46px;height:46px;border-radius:15px;border:1px solid var(--l);background:var(--s2);color:var(--a);display:grid;place-items:center;padding:0;transition:left .55s cubic-bezier(.4,.1,.2,1),top .55s cubic-bezier(.4,.1,.2,1)}
-#bot svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+#bot{position:absolute;z-index:6;width:42px;height:42px;border-radius:50%;border:1px solid var(--l);background:var(--s);color:var(--a);display:grid;place-items:center;padding:0;touch-action:none;box-shadow:0 4px 14px #0006;transition:left .5s cubic-bezier(.4,.1,.2,1),top .5s cubic-bezier(.4,.1,.2,1)}
+#bot.drag{transition:none}
+#bot svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;pointer-events:none}
 #bot .eye{fill:#6fe3c1;stroke:none;transform-origin:center;transform-box:fill-box;animation:blink 4s infinite}
-#bot.busy svg{animation:hop .6s ease-in-out infinite}
+#bot.busy{border-color:#6fe3c1}
+#bot.busy svg{animation:hop .7s ease-in-out infinite}
 @keyframes blink{94%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes hop{50%{transform:translateY(-4px)}}
-#botbox,#bottag{position:absolute;z-index:6;background:var(--s);border:1px solid var(--l);color:var(--a);border-radius:12px;font-size:13px}
-#botbox{right:68px;width:min(270px,calc(100% - 82px));padding:6px}
-#botbox p{margin:2px 6px 6px;max-height:84px;overflow:auto;line-height:1.7}
-#botbox div{display:flex;gap:4px}
-#botbox input{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;padding:6px}
-#botbox button{background:var(--s2);border:1px solid var(--l);border-radius:8px;color:inherit;font:inherit;padding:5px 10px}
-#bottag{padding:4px 9px;pointer-events:none;white-space:nowrap;transition:left .55s,top .55s}
+#botbox,#bottag{position:absolute;z-index:6;background:var(--s);border:1px solid var(--l);color:var(--a);box-shadow:0 8px 24px #0007;direction:rtl}
+#botbox{width:min(272px,calc(100% - 16px));box-sizing:border-box;padding:6px;border-radius:18px;font-size:12.5px}
+#botbox p{margin:4px 8px 8px;max-height:96px;overflow:auto;line-height:1.75;white-space:pre-line}
+#botbox input,#botbox button{all:unset;box-sizing:border-box;cursor:pointer}
+#botbox .row{display:flex;align-items:center;gap:4px;background:var(--s2);border-radius:13px;padding:3px}
+#botbox input{flex:1;min-width:0;padding:0 10px;font-size:16px;height:32px;cursor:text}
+#botbox input::placeholder{font-size:12.5px;color:var(--m)}
+#botbox .go{width:32px;height:32px;border-radius:10px;background:var(--a);color:var(--bg);display:grid;place-items:center}
+#botbox .go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;pointer-events:none}
+#botbox .foot{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 1px;color:var(--m);font-size:11px}
+#botbox [data-a=ok]{color:#6fe3c1}
+#bottag{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:11px;white-space:nowrap;pointer-events:none;transition:left .5s,top .5s}
+#bottag::after{content:"";width:4px;height:4px;border-radius:50%;background:#6fe3c1;box-shadow:-7px 0 #6fe3c1,-14px 0 #6fe3c1;animation:dots 1s ease-in-out infinite alternate}
+#bottag::after{margin-right:14px;margin-left:0}
+@keyframes dots{from{opacity:.25}}
+#bot[hidden],#botbox[hidden],#botbox [hidden],#bottag[hidden]{display:none!important}
 #w.walk{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
 .nd.ghost{opacity:.18;border-style:dashed}
 .nd.work{outline:2px solid #6fe3c1;outline-offset:4px}
@@ -789,16 +800,24 @@ window.addEventListener('online',()=>ping());window.addEventListener('offline',(
 const el=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;cv.appendChild(e);e.onpointerdown=e.onpointerup=x=>x.stopPropagation();e.onwheel=x=>x.stopPropagation();return e};
 const bot=el('button','bot','<svg viewBox="0 0 24 24"><path d="M12 7V4M3 12v3M21 12v3"/><circle cx="12" cy="3" r="1"/><rect x="5" y="7" width="14" height="12" rx="4"/><circle class="eye" cx="9.5" cy="12.5" r="1.3"/><circle class="eye" cx="14.5" cy="12.5" r="1.3"/><path d="M10 16h4"/></svg>');
 bot.type='button';bot.setAttribute('aria-label','ایجنت سازنده');
-const box=el('div','botbox','<p hidden></p><div><input placeholder="چی بسازم یا عوض کنم؟" maxlength="1000"><button data-a="send">ارسال</button></div><div><button data-a="ok" hidden>همین را بساز</button><button data-a="chat">گفتگو و برگرداندن</button></div>');
+const box=el('div','botbox','<p hidden></p><div class="row"><input placeholder="چی بسازم یا عوض کنم؟" maxlength="1000" enterkeyhint="send"><button class="go" data-a="send" aria-label="ارسال"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div><div class="foot"><button data-a="chat">گفتگو و برگرداندن</button><button data-a="ok" hidden>همین را بساز</button><button data-a="close">بستن</button></div>');
 const tag=el('div','bottag',''),p=box.querySelector('p'),inp=box.querySelector('input'),ok=box.querySelector('[data-a=ok]');
 box.hidden=tag.hidden=true;
 let ghost=new Set(),work=null,playing=0,said=false;
-const home=()=>{bot.style.left=cv.clientWidth-60+'px';bot.style.top=cv.clientHeight-150+'px';box.style.bottom='104px'};
+let pos=null;try{pos=JSON.parse(localStorage.getItem('botpos'))}catch{}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const spot=(x,y)=>{bot.style.left=clamp(x,8,cv.clientWidth-50)+'px';bot.style.top=clamp(y,8,cv.clientHeight-130)+'px'};
+const dock=()=>{if(box.hidden)return;const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top),w=box.offsetWidth,hh=box.offsetHeight;
+ box.style.left=clamp(x<cv.clientWidth/2?x:x+42-w,8,cv.clientWidth-w-8)+'px';box.style.top=(y-hh-8>=8?y-hh-8:y+50)+'px'};
+const home=()=>{pos?spot(pos[0]*cv.clientWidth,pos[1]*cv.clientHeight):spot(cv.clientWidth,cv.clientHeight);dock()};
 const paint=()=>document.querySelectorAll('.nd').forEach(d=>{d.classList.toggle('ghost',ghost.has(d.dataset.n));d.classList.toggle('work',d.dataset.n===work)});
 const base=draw;draw=function(){base();paint()};
-const tab=setTab;setTab=function(...a){tab(...a);bot.hidden=TAB!='ed';if(bot.hidden)box.hidden=tag.hidden=true};
-const show=(t,plan)=>{p.hidden=!t;p.textContent=t||'';ok.hidden=!plan;box.hidden=false};
-const place=()=>{tag.style.left=Math.max(6,parseFloat(bot.style.left)-40)+'px';tag.style.top=parseFloat(bot.style.top)+50+'px'};
+const covered=()=>TAB!='ed'||['#tg','#ai','#ins'].some(q=>$(q)?.classList.contains('open'))||document.body.classList.contains('lib');
+const sync=()=>{const c=covered();bot.hidden=c;tag.style.visibility=c?'hidden':'';if(c)box.hidden=true};
+const mo=new MutationObserver(sync);['#tg','#ai','#ins'].forEach(q=>$(q)&&mo.observe($(q),{attributeFilter:['class']}));mo.observe(document.body,{attributeFilter:['class']});
+const tab=setTab;setTab=function(...a){tab(...a);sync()};
+const show=(t,plan)=>{t=(t||'').split('🔎')[0].trim();p.hidden=!t;p.textContent=t;ok.hidden=!plan;box.hidden=covered();dock()};
+const place=()=>{const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top);tag.style.left=clamp(x+21-tag.offsetWidth/2,6,cv.clientWidth-tag.offsetWidth-6)+'px';tag.style.top=y+48+'px'};
 window.botTag=t=>{tag.textContent=t;tag.hidden=false;place()};
 const finish=msg=>{playing++;ghost.clear();work=null;$('#w').classList.remove('walk');bot.classList.remove('busy');tag.hidden=true;home();paint();if(msg)show(msg)};
 window.botDone=(msg,plan)=>{said=true;finish();show(msg,plan)};
@@ -810,7 +829,7 @@ window.botPlay=async(df,old,msg)=>{
  for(let i=0;i<list.length;i++){
   const[id,verb]=list[i],n=N[id]||old[id];if(!n||n.x==null)continue;
   V.z=Math.max(.7,Math.min(1,V.z));V.x=cv.clientWidth/2-(n.x+94)*V.z;V.y=cv.clientHeight*.4-(n.y+33)*V.z;view();
-  bot.style.left=Math.min(cv.clientWidth-52,cv.clientWidth/2+94*V.z+6)+'px';bot.style.top=cv.clientHeight*.4-23+'px';
+  spot(cv.clientWidth/2+94*V.z+6,cv.clientHeight*.4-21);
   botTag(verb+' ('+(i+1).toLocaleString('fa')+' از '+list.length.toLocaleString('fa')+')');
   await wait(ms*.6);if(me!=playing)return;
   ghost.delete(id);work=id;paint();
@@ -823,14 +842,21 @@ async function send(text,approved){
  await aiAsk(text,approved);
  if(!said)botDone($('#aistt')?.textContent||'');
 }
+let grab=null,moved=false;
+bot.addEventListener('pointerdown',e=>{moved=false;if(bot.classList.contains('busy'))return;grab=[e.clientX,e.clientY,parseFloat(bot.style.left),parseFloat(bot.style.top)];bot.setPointerCapture(e.pointerId)});
+bot.onpointermove=e=>{if(!grab)return;const dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;bot.classList.add('drag');spot(grab[2]+dx,grab[3]+dy);dock()};
+const drop=()=>{if(grab&&moved){pos=[parseFloat(bot.style.left)/cv.clientWidth,parseFloat(bot.style.top)/cv.clientHeight];try{localStorage.setItem('botpos',JSON.stringify(pos))}catch{}}grab=null;bot.classList.remove('drag')};
+bot.addEventListener('pointerup',drop);bot.addEventListener('pointercancel',drop);
 bot.onclick=()=>{
+ if(moved){moved=false;return}
  if(AIREQ){aiStop();finish('متوقف شد.');return}
  if(ghost.size||work){finish();fit();return}
- home();box.hidden=!box.hidden;if(!box.hidden){ok.hidden=!AIPEND;inp.focus()}
+ box.hidden=!box.hidden;if(!box.hidden){ok.hidden=!AIPEND;dock();inp.focus()}
 };
 box.onclick=e=>{const a=e.target.dataset.a;
  if(a=='send'&&inp.value.trim()){const q=inp.value.trim();inp.value='';send(q)}
  if(a=='ok'&&AIPEND){AIPEND=null;send('طرح بالا را تأیید می‌کنم؛ کامل بساز.',true)}
+ if(a=='close')box.hidden=true;
  if(a=='chat'){box.hidden=true;aiOpen()}
 };
 inp.onkeydown=e=>{if(e.key=='Enter')box.querySelector('[data-a=send]').click()};

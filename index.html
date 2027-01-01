@@ -299,7 +299,7 @@ details.advd{margin:8px 0 0;border-top:1px solid var(--l);padding-top:6px}detail
 @media(max-width:820px){#ai{left:6px;right:6px;width:auto}#aiq{font-size:16px}#aichat{max-height:30dvh}#cv:has(#ai.open) .tools{display:none}}
 </style>
 <header><div id="brand"><b>نیلوفر</b><span>ربات ثبت‌نام آکادمی (پیش‌نویس)</span></div><button id="stat" class="hb wait" onclick="sel=null;draw();panel();sheet('ins')" title="وضعیت سرور" aria-label="وضعیت سرور و خطاها"><span class="sdot"><i id="sd"></i><i id="ed"></i></span><b id="st">متصل</b></button><button class="hb" onclick="openTest()"><svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>تست</button><button class="hb go" onclick="srvPublish()">انتشار</button><details id="more"><summary class="hb" aria-label="بیشتر"><svg class="i" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01"/></svg></summary><div onclick="this.parentNode.open=false"><button onclick="srvMenu()"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01"/></svg>ربات‌ها و توکن</button><button onclick="template('shop')"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg>قالب فروشگاه</button><button onclick="template('book')"><svg class="i" viewBox="0 0 24 24"><path d="M5 6h14v14H5zM5 10h14M9 4v4M15 4v4"/></svg>قالب نوبت‌دهی</button><hr><button onclick="$('#file').click()"><svg class="i" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 20h14"/></svg>ورود فایل</button><button onclick="save()"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>خروجی فایل</button></div></details><input id="file" type="file" accept=".json" hidden onchange="load(this)"></header>
-<aside id="lib"></aside><main id="cv"><nav id="tabs" role="tablist"><button class="tb on" data-t="ed" onclick="setTab('ed')" aria-label="ادیتور"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-3-3L5 17zM14 6l4 4"/></svg><i>ادیتور</i></button><button class="tb" data-t="dash" onclick="setTab('dash')" aria-label="داشبورد"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg><i>داشبورد</i></button><button class="tb" data-t="set" onclick="setTab('set')" aria-label="تنظیمات"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg><i>تنظیمات</i></button></nav><section id="pg" hidden></section><div id="w"></div><svg id="map"></svg><div id="pop"></div><div id="tg"><button id="tgx" onclick="stop()" aria-label="بستن">✕</button><div id="chat"></div><div id="vars"></div><div id="cmds"></div><div class="row"><button class="send" onclick="say()">ارسال</button><input id="say" placeholder="دستور یا پیام…" autocomplete="off" dir="auto" onkeydown="if(event.key=='Enter')say()"></div></div><div id="ai"><div class="aih"><span class="av"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.7z"/></svg></span><b>ایجنت ربات‌ساز<span class="dot"></span></b><button id="aix" onclick="aiClose()" aria-label="بستن">✕</button></div><div id="aichat"></div><div id="aichips"></div><div id="aist" hidden><span id="aistt"></span><button id="aistop" onclick="aiStop()" hidden>توقف</button></div><div id="aiform"><textarea id="aiq" rows="1" maxlength="1000" placeholder="چه رباتی بسازم؟ چه چیزی را عوض کنم؟" oninput="aiGrow(this)" onkeydown="if(event.key=='Enter'&&!event.shiftKey){event.preventDefault();aiAsk()}"></textarea><button id="aigo" onclick="aiAsk()" aria-label="ارسال"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div><button id="libbtn" onclick="toggleLib()" title="بلوک‌ها" aria-label="بلوک‌ها"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></button><div class="tools"><button onclick="zoom(1.2)" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button onclick="zoom(.83)" title="کوچک‌نمایی" aria-label="کوچک‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button onclick="fit()" title="نمایش کل" aria-label="نمایش کل"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button onclick="arrange();commit()" title="مرتب‌کردن" aria-label="مرتب‌کردن"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3"/></svg></button><button onclick="hist(-1)" title="واگرد" aria-label="واگرد"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button onclick="hist(1)" title="ازنو" aria-label="ازنو"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button><button onclick="toggleAi()" title="هوش مصنوعی" aria-label="هوش مصنوعی"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.7z"/></svg></button></div></main><aside id="ins"><div id="insact" role="toolbar" aria-label="ابزارهای بلوک"><button id="ibClose" class="x" onclick="sheet()" title="بستن" aria-label="بستن"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="ibDup" onclick="dup()" title="تکثیر" aria-label="تکثیر"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h6v6M4 4v6h6V4zM14 14h6v6h-6z"/></svg></button><button id="ibDel" class="danger" onclick="del()" title="حذف" aria-label="حذف"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg></button><div id="ibHead" hidden></div></div><div id="insbody"></div></aside>
+<aside id="lib"></aside><main id="cv"><nav id="tabs" role="tablist"><button class="tb on" data-t="ed" onclick="setTab('ed')" aria-label="ادیتور"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-3-3L5 17zM14 6l4 4"/></svg><i>ادیتور</i></button><button class="tb" data-t="dash" onclick="setTab('dash')" aria-label="داشبورد"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 13h7v7H4z"/></svg><i>داشبورد</i></button><button class="tb" data-t="set" onclick="setTab('set')" aria-label="تنظیمات"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6"/></svg><i>تنظیمات</i></button></nav><section id="pg" hidden></section><div id="w"></div><svg id="map"></svg><div id="pop"></div><div id="tg"><button id="tgx" onclick="stop()" aria-label="بستن">✕</button><div id="chat"></div><div id="vars"></div><div id="cmds"></div><div class="row"><button class="send" onclick="say()">ارسال</button><input id="say" placeholder="دستور یا پیام…" autocomplete="off" dir="auto" onkeydown="if(event.key=='Enter')say()"></div></div><div id="ai"><div class="aih"><span class="av"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.7z"/></svg></span><b>ایجنت ربات‌ساز<span class="dot"></span></b><button id="aix" onclick="aiClose()" aria-label="بستن">✕</button></div><div id="aichat"></div><div id="aichips"></div><div id="aist" hidden><span id="aistt"></span><button id="aistop" onclick="aiStop()" hidden>توقف</button></div><div id="aiform"><textarea id="aiq" rows="1" maxlength="1000" placeholder="چه رباتی بسازم؟ چه چیزی را عوض کنم؟" oninput="aiGrow(this)" onkeydown="if(event.key=='Enter'&&!event.shiftKey){event.preventDefault();aiAsk()}"></textarea><button id="aigo" onclick="AIREQ?aiStop():aiAsk()" aria-label="ارسال"><svg class="i" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div><button id="libbtn" onclick="toggleLib()" title="بلوک‌ها" aria-label="بلوک‌ها"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/></svg></button><div class="tools"><button onclick="zoom(1.2)" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button onclick="zoom(.83)" title="کوچک‌نمایی" aria-label="کوچک‌نمایی"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button onclick="fit()" title="نمایش کل" aria-label="نمایش کل"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button onclick="arrange();commit()" title="مرتب‌کردن" aria-label="مرتب‌کردن"><svg class="i" viewBox="0 0 24 24"><path d="M3 9h6v6H3zM15 3h6v6h-6zM15 15h6v6h-6zM9 12h3V6h3M12 12v6h3"/></svg></button><button onclick="hist(-1)" title="واگرد" aria-label="واگرد"><svg class="i" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6"/></svg></button><button onclick="hist(1)" title="ازنو" aria-label="ازنو"><svg class="i" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6"/></svg></button><button onclick="toggleAi()" title="هوش مصنوعی" aria-label="هوش مصنوعی"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-1.7z"/></svg></button></div></main><aside id="ins"><div id="insact" role="toolbar" aria-label="ابزارهای بلوک"><button id="ibClose" class="x" onclick="sheet()" title="بستن" aria-label="بستن"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button id="ibDup" onclick="dup()" title="تکثیر" aria-label="تکثیر"><svg class="i" viewBox="0 0 24 24"><path d="M8 8h6v6M4 4v6h6V4zM14 14h6v6h-6z"/></svg></button><button id="ibDel" class="danger" onclick="del()" title="حذف" aria-label="حذف"><svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg></button><div id="ibHead" hidden></div></div><div id="insbody"></div></aside>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const ico=d=>`<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
@@ -319,7 +319,7 @@ d.v='name';e.fields='نام={name}';f.text='ممنون {name}! ثبت‌نام �
 const W=188,hgt=n=>66+(n.out.length>1?n.out.length*26:0),py=(n,i)=>n.out.length>1?n.y+65+i*26+13:n.y+33;
 const curve=(x,y,X,Y)=>{const k=Math.max(45,Math.abs(X-x)/2);return `M${x} ${y}C${x-k} ${y} ${X+k} ${Y} ${X} ${Y}`};
 const tinfo=n=>T[n.k]||[n.title||'بلوک','#8ea0c0','M12 8v8M8 12h8',''];
-const OPS={set:'=',add:'+',sub:'−',mul:'×',div:'÷',mod:'%',random:'🎲',append:'+='};
+const OPS={set:'=',add:'+',sub:'−',mul:'×',div:'÷',mod:'%',random:'تصادفی',append:'+='};
 const cRules=n=>n.rules!==undefined&&n.rules!==null?n.rules:(n.v?n.v+' = '+(n.r||''):(n.text||''));
 const saveFields=n=>n.fields!==undefined&&n.fields!==null?n.fields:(n.v?n.v+'={'+n.v+'}':'');
 function txt(n){const k=n.k;if(k=='set')return (n.v||'?')+' '+(OPS[n.op||'set']||'=')+' '+(n.text||'');if(k=='branch')return 'روی متغیر '+(n.v||'?');if(k=='sub')return 'اجرای یک زیرمسیر';if(k=='load')return (n.text||'records')+' → '+(n.v||'?');if(k=='save'||k=='erase')return n.text||'records';if(k=='cond')return cRules(n);if(k=='media')return n.text||n.media?.kind||'';if(k=='join')return n.target||'';return n.text||n.title||''}
@@ -347,7 +347,7 @@ insHead('بررسی ربات','#8ea0c0','M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9
 const gs=[],gm=new Map();for(const [id,m] of I){let g=gm.get(id);if(!g){g={id,ms:[]};gm.set(id,g);gs.push(g)}if(!g.ms.includes(m))g.ms.push(m)}
 h+='<div class="acts">'+(I.length?`<span class="cntb warn">${I.length.toLocaleString('fa')} خطا</span>`:'<span class="cntb">بدون خطا</span>')+'<span class="hint" style="margin:0">'+(I.length?'روی هر بلوک بزنید تا اصلاح شود':'همه‌ی بلوک‌ها سالم‌اند')+'</span></div>';
 h+=gs.map(g=>{const b=N[g.id],ti=tinfo(b);
-return `<button class="iss" onclick="focusNode('${g.id}')"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><span class="pm"><b>${esc(b.title||ti[0])}</b><small>${g.ms.map(esc).join(' • ')}</small></span><span class="cn">${g.ms.length.toLocaleString('fa')}</span></button>`}).join('')||'<p class="okmsg">مشکلی پیدا نشد ✅</p>';
+return `<button class="iss" onclick="focusNode('${g.id}')"><span class="ic" style="--c:${ti[1]}">${ico(ti[2])}</span><span class="pm"><b>${esc(b.title||ti[0])}</b><small>${g.ms.map(esc).join(' • ')}</small></span><span class="cn">${g.ms.length.toLocaleString('fa')}</span></button>`}).join('')||'<p class="okmsg">مشکلی پیدا نشد</p>';
 h+='<p class="hint" style="margin-top:12px">برای افزودن بلوک وسط مسیر یا حذف اتصال، روی خط بزنید. هر بلوک می‌تواند چند ورودی داشته باشد و از هر خروجی هم می‌توانید چند خط بکشید؛ همه با هم اجرا می‌شوند.</p>';$('#insbody').innerHTML=h;syncInsAct();return}
 const ti=tinfo(n);
 insHead(n.title||ti[0],ti[1],ti[2]);
@@ -473,7 +473,7 @@ async function step(id){const me=++runId;asks=[];waiting=false;cur=null;hot=[];a
 async function branch(id,me,ret=[],k=0){
  try{
  while((N[id]||ret.length)&&k++<40){if(!N[id]){id=ret.pop();continue}const n=N[id];act.add(id);hot.push(id);draw();chat();follow(n);if(!await wait(me)||me!=runId)return;
- if(['msg','media','ask','menu'].includes(n.k))log.push([0,fill(n.text)]);if(n.k=='note')log.push([0,'🔔 '+fill(n.text)]);if(n.k=='join')log.push([0,'🔒 بررسی عضویت: '+(n.target||'')]);
+ if(['msg','media','ask','menu'].includes(n.k))log.push([0,fill(n.text)]);if(n.k=='note')log.push([0,''+fill(n.text)]);if(n.k=='join')log.push([0,'بررسی عضویت: '+(n.target||'')]);
  let i=0;
  if(n.k=='ask'||n.k=='menu'){const p=await askUser(id,n,me);if(p==null||me!=runId)return;i=p}
  if(n.k=='api'&&n.v)val[n.v]='داده نمونه';
@@ -481,9 +481,9 @@ async function branch(id,me,ret=[],k=0){
  if(n.k=='set'){const old=val[n.v],v=fill(n.text),op=n.op||'set';if(op=='random'){const m=String(v).match(/^\s*(-?\d+)\s*(?:-|تا|\.\.)\s*(-?\d+)\s*$/),l=String(v).split('|').map(x=>x.trim()).filter(Boolean),r=k=>Math.floor(Math.random()*k);val[n.v]=m?String(Math.min(+m[1],+m[2])+r(Math.abs(m[2]-m[1])+1)):l[r(l.length)]??''}else if(['add','sub','mul','div','mod'].includes(op)){const a=NUM(old)??0,b=NUM(v)??0;val[n.v]=String(op=='add'?a+b:op=='sub'?a-b:op=='mul'?a*b:!b?0:op=='div'?Math.round(a/b*100)/100:((a%b)+b)%b)}else if(op=='append')val[n.v]=String(old??'')+v;else val[n.v]=v;log.push([0,(n.v||'?')+' '+(OPS[op]||'=')+' '+val[n.v]])}
  if(n.k=='cond')i=condOk(n)?0:1;
  if(n.k=='branch'){const v=String(val[n.v]??'').trim(),cs=n.out.slice(0,-1),j=cs.findIndex(o=>String(o.t||'').trim()===v);i=j>=0?j:n.out.length-1}
- if(n.k=='delay')log.push([0,'⏳ مکث '+n.text+' ثانیه']);
- if(n.k=='save')log.push([0,'💾 ذخیره در '+(n.text||'records')]);
- if(n.k=='erase')log.push([0,'🗑 حذف از '+(n.text||'records')]);
+ if(n.k=='delay')log.push([0,'مکث '+n.text+' ثانیه']);
+ if(n.k=='save')log.push([0,'ذخیره در '+(n.text||'records')]);
+ if(n.k=='erase')log.push([0,'حذف از '+(n.text||'records')]);
  if(n.k=='sub'){const b=tgs(n.out[1]);if(b.length)ret.push(...b)}
  done.add(id);chat();const ts=tgs(n.out[i]);if(ts.length){await Promise.all(ts.map(t=>pulse(n,i,me,t)));act.delete(id);if(me!=runId)return;for(const t of ts)if(N[t])branch(t,me,[...ret]);return}act.delete(id);id=null}
  }finally{if(me==runId&&!act.size){cur=null;hot=[];draw();chat()}}
@@ -494,7 +494,7 @@ function toggleAi(){const p=$('#ai');p.classList.contains('open')?aiClose():aiOp
 function aiOpen(){if(TAB!='ed')return toast('اول به ادیتور بروید');if(!PID)return toast('اول یک ربات را باز کنید');stop();sheet();document.body.classList.remove('lib');$('#ai').classList.add('open');if(!$('#aichat').children.length)aiHello();aiFit();if(innerWidth>820)setTimeout(()=>$('#aiq').focus(),40)}
 function aiChatClear(){AICH=[];AIPEND=null;AIORIG=null;AIORIGN=null;AIBUB=null;if(AIJOB){const j=AIJOB;AIJOB=null;srv('aicancel',{job:j})}$('#aichat').innerHTML='';$('#aichips').innerHTML='';aiSt('');aiBusy(false)}
 function aiSt(t,bad,stop){const s=$('#aist');s.hidden=!t&&!stop;const tt=$('#aistt');if(tt)tt.textContent=t||'';s.classList.toggle('bad',!!bad);const b=$('#aistop');if(b)b.hidden=!stop}
-function aiBusy(on){$('#aiq').disabled=on;const b=$('#aigo');b.disabled=on;$('#ai').classList.toggle('busy',on)}
+function aiBusy(on){$('#aiq').disabled=on;const b=$('#aigo');b.setAttribute('aria-label',on?'توقف':'ارسال');b.innerHTML='<svg class="i" viewBox="0 0 24 24">'+(on?'<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>':'<path d="M12 19V5M6 11l6-6 6 6"/>')+'</svg>';$('#ai').classList.toggle('busy',on)}
 function aiGrow(t){t.style.height='auto';t.style.height=Math.min(84,t.scrollHeight+2)+'px'}
 function aiFit(){const p=$('#ai');if(!p.classList.contains('open'))return;const r=$('#cv').getBoundingClientRect(),a=p.getBoundingClientRect();if(a.height)fit(Math.max(0,r.bottom-a.top+14))}
 function aiEnd(){const c=$('#aichat');c.scrollTop=c.scrollHeight}
@@ -565,13 +565,14 @@ try{
  if(AIREQ!=token){if(st.job)srv('aicancel',{job:st.job});return}
  if(st.error)throw{msg:st.error};
  AIJOB=st.job;
- const t0=Date.now();let miss=0;
+ const t0=Date.now();let miss=0,sig='',alive=Date.now();
  while(AIREQ==token){
   if(Date.now()-t0>300000)throw{msg:'ایجنت طولانی جواب نداد؛ دوباره تلاش کنید.'};
   const r=await srv('aijob',{job:AIJOB,dv},12000);
   if(AIREQ!=token)return;
   if(r.error){if(/سرور جواب نداد|ارتباط با سرور|خطای سرور 5|نامعتبر/.test(r.error)&&++miss<8){aiSt('اتصال ضعیف است؛ صبر کنید…',0,true);botTag('اتصال ضعیف، صبر کن…');await new Promise(z=>setTimeout(z,1500));continue}srv('aicancel',{job:AIJOB});throw{msg:r.error}}
   miss=0;
+  const s=r.v+'|'+r.dv+'|'+r.status;if(s!=sig){sig=s;alive=Date.now()}else if(!r.done&&Date.now()-alive>150000)throw{msg:'ایجنت پاسخی نداد و متوقف شد؛ دوباره بفرستید.'};
   dv=r.dv??dv;
   const p=(r.reply||r.plan||r.question||'').trim();
   if(p&&p!=lastText){lastText=p;bub.classList.remove('typing');bub.querySelector('.amt').textContent=p;aiEnd()}
@@ -580,7 +581,7 @@ try{
   if(r.done){res=r.result||{error:'پاسخ نامعتبر بود.'};break}
   await new Promise(z=>setTimeout(z,320));
  }
-}catch(e){if(AIREQ!=token)return;res={error:(e&&e.msg)||'ارتباط با هوش مصنوعی برقرار نشد؛ دوباره تلاش کنید.'}}
+}catch(e){if(AIREQ!=token)return;if(AIJOB)srv('aicancel',{job:AIJOB});res={error:(e&&e.msg)||'ارتباط با هوش مصنوعی برقرار نشد؛ دوباره تلاش کنید.'}}
 if(AIREQ!=token)return;
 AIREQ=0;AIJOB=null;AIBUB=null;aiBusy(false);bub.classList.remove('typing');
 const amt=bub.querySelector('.amt'),act=bub.querySelector('.aiact');
@@ -590,12 +591,12 @@ if(res.error){
  if(res.next&&res.next.length)aiChips(res.next);
  aiEnd();requestAnimationFrame(aiFit);return;
 }
-const msg=(res.message||'').trim()||'انجام شد.';
+const msg=(res.message||'').split('🔎')[0].replace(/⚠️ ?/g,'').trim()||'انجام شد.';
 if(res.changed&&res.graph&&res.graph.N){
  AIUNDO=true;aiApplyGraph(res.graph);
  const df=aiDiff(AIORIGN);amt.textContent=msg;aiFillRows(bub,df);botPlay(df,AIORIGN,msg);
- act.innerHTML='<button class="aiundo" onclick="aiUndo(this)">↩️ برگرداندن</button>';
- aiSt('ساخته و وصل شد ✅ '+(res.took||''));
+ act.innerHTML='<button class="aiundo" onclick="aiUndo(this)">برگرداندن</button>';
+ aiSt('');
  AICH.push({role:'assistant',content:msg});
  aiChips(res.next||[]);
 }else{
@@ -603,8 +604,8 @@ if(res.changed&&res.graph&&res.graph.N){
  amt.textContent=msg;botDone(msg,!!res.plan);
  if(res.plan&&res.plan!=msg){const pd=bub.querySelector('.aipl');pd.hidden=false;pd.textContent=res.plan}
  AICH.push({role:'assistant',content:(msg+(res.plan?'\n'+res.plan:'')).slice(0,1200)});
- if(res.plan){AIPEND={text:q};act.innerHTML='<button class="go" onclick="aiConfirmPlan()">✅ همین را بساز</button><button onclick="aiCancelPlan(this)">✖️ لغو</button>'}
- aiSt(res.took||'');
+ if(res.plan){AIPEND={text:q};act.innerHTML='<button class="go" onclick="aiConfirmPlan()">همین را بساز</button><button onclick="aiCancelPlan(this)">لغو</button>'}
+ aiSt('');
  aiChips(res.next||[]);
 }
 aiEnd();requestAnimationFrame(aiFit);
@@ -618,7 +619,7 @@ if(r.error){aiSt(r.error,1);btns.forEach(b=>b.disabled=false);return}
 AIUNDO=false;AIORIG=null;aiApplyGraph(r.graph);
 btns.forEach(b=>b.remove());
 AICH.push({role:'assistant',content:'تغییر قبلی برگشت و ربات به حالت قبل برگشت.'});
-aiSay('به حالت قبل برگشت ↩️','am');
+aiSay('به حالت قبل برگشت','am');
 aiSt('');requestAnimationFrame(aiFit);aiEnd();
 }
 function openTest(){if(TAB!='ed')setTab('ed');aiClose();runId++;cur=null;waiting=false;asks=[];log=[];hot=[];act=new Set();val={};done=new Set();sheet();$('#tg').classList.add('open');draw();chat()}
@@ -765,15 +766,25 @@ async function srvToken(){const r=await srv('token',{id:PID,token:$('#token').va
 async function srvPublish(){if(!PID)return toast('اول یک ربات بسازید');if(!await flush())return;const r=await srv('publish',{id:PID});if(r.error){toast(r.error);if(r.node)focusNode(r.node);else if(!PROJ.bot)srvMenu();return}PROJ=r.project;toast(r.message)}
 window.addEventListener('online',()=>ping());window.addEventListener('offline',()=>{if(NET!='off')setNet('off')});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});setInterval(()=>ping(),8000);paintNet('wait');boot();ping();
 </script></html>
+
 <style>
-#bot{position:absolute;z-index:6;width:42px;height:42px;border-radius:50%;border:1px solid var(--l);background:var(--s);color:var(--a);display:grid;place-items:center;padding:0;touch-action:none;box-shadow:0 4px 14px #0006;transition:left .5s cubic-bezier(.4,.1,.2,1),top .5s cubic-bezier(.4,.1,.2,1)}
+#aistop{display:none!important}
+#aigo:disabled{opacity:1}
+#aichips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 8px 4px}
+#aichips button{flex:none;max-width:70%;height:22px;font-size:9.5px;background:none}
+.aiact button{height:23px;font-size:9.5px}
+#aist{padding:0 9px 3px}
+#bot{position:absolute;z-index:6;width:48px;height:48px;border:0;background:none;color:var(--a);display:grid;place-items:center;padding:0;touch-action:none;filter:drop-shadow(0 2px 5px #000a);-webkit-tap-highlight-color:transparent;transition:left .5s cubic-bezier(.4,.1,.2,1),top .5s cubic-bezier(.4,.1,.2,1)}
 #bot.drag{transition:none}
-#bot svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;pointer-events:none}
+#bot svg{width:44px;height:44px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;pointer-events:none}
 #bot .eye{fill:#6fe3c1;stroke:none;transform-origin:center;transform-box:fill-box;animation:blink 4s infinite}
-#bot.busy{border-color:#6fe3c1}
-#bot.busy svg{animation:hop .7s ease-in-out infinite}
+#bot.busy svg{animation:float 1.8s ease-in-out infinite}
+#bot.busy .eye{animation:look 1.6s ease-in-out infinite}
+#bot.busy .tip{fill:#6fe3c1;stroke:#6fe3c1;animation:pulse .8s ease-in-out infinite alternate}
+@keyframes look{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px)}}
+@keyframes float{50%{transform:translateY(-2px)}}
+@keyframes pulse{from{opacity:.2}}
 @keyframes blink{94%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-@keyframes hop{50%{transform:translateY(-4px)}}
 #botbox,#bottag{position:absolute;z-index:6;background:var(--s);border:1px solid var(--l);color:var(--a);box-shadow:0 8px 24px #0007;direction:rtl}
 #botbox{width:min(272px,calc(100% - 16px));box-sizing:border-box;padding:6px;border-radius:18px;font-size:12.5px}
 #botbox p{margin:4px 8px 8px;max-height:96px;overflow:auto;line-height:1.75;white-space:pre-line}
@@ -785,11 +796,7 @@ window.addEventListener('online',()=>ping());window.addEventListener('offline',(
 #botbox .go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;pointer-events:none}
 #botbox .foot{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 1px;color:var(--m);font-size:11px}
 #botbox [data-a=ok]{color:#6fe3c1}
-#bottag{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:11px;white-space:nowrap;transition:left .5s,top .5s}
-#bottag button{all:unset;cursor:pointer;color:var(--m);padding:4px 6px}
-#bottag::after{content:"";width:4px;height:4px;border-radius:50%;background:#6fe3c1;box-shadow:-7px 0 #6fe3c1,-14px 0 #6fe3c1;animation:dots 1s ease-in-out infinite alternate}
-#bottag::after{margin-right:14px;margin-left:0}
-@keyframes dots{from{opacity:.25}}
+#bottag{display:flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:99px;font-size:10.5px;white-space:nowrap;pointer-events:none;transition:left .5s,top .5s}
 #bot[hidden],#botbox[hidden],#botbox [hidden],#bottag[hidden]{display:none!important}
 #w.walk{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
 .nd.ghost{opacity:.18;border-style:dashed}
@@ -800,21 +807,23 @@ window.addEventListener('online',()=>ping());window.addEventListener('offline',(
 <script>
 (()=>{
 const el=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;cv.appendChild(e);e.onpointerdown=e.onpointerup=x=>x.stopPropagation();e.onwheel=x=>x.stopPropagation();return e};
-const bot=el('button','bot','<svg viewBox="0 0 24 24"><path d="M12 7V4M3 12v3M21 12v3"/><circle cx="12" cy="3" r="1"/><rect x="5" y="7" width="14" height="12" rx="4"/><circle class="eye" cx="9.5" cy="12.5" r="1.3"/><circle class="eye" cx="14.5" cy="12.5" r="1.3"/><path d="M10 16h4"/></svg>');
+const bot=el('button','bot','<svg viewBox="0 0 24 24"><path d="M12 7V4M3 12v3M21 12v3"/><circle class="tip" cx="12" cy="3" r="1"/><rect x="5" y="7" width="14" height="12" rx="4"/><circle class="eye" cx="9.5" cy="12.5" r="1.3"/><circle class="eye" cx="14.5" cy="12.5" r="1.3"/><path d="M10 16h4"/></svg>');
 bot.type='button';bot.setAttribute('aria-label','ایجنت سازنده');
 const box=el('div','botbox','<p hidden></p><div class="row"><input placeholder="چی بسازم یا عوض کنم؟" maxlength="1000" enterkeyhint="send"><button class="go" data-a="send" aria-label="ارسال"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div><div class="foot"><button data-a="chat">گفتگو و برگرداندن</button><button data-a="ok" hidden>همین را بساز</button><button data-a="close">بستن</button></div>');
-const tag=el('div','bottag','<span></span><button type="button" aria-label="توقف">✕</button>'),p=box.querySelector('p'),inp=box.querySelector('input'),ok=box.querySelector('[data-a=ok]');
+const tag=el('div','bottag','<span></span>'),p=box.querySelector('p'),inp=box.querySelector('input'),ok=box.querySelector('[data-a=ok]');
 box.hidden=tag.hidden=true;
 let ghost=new Set(),work=null,playing=0,said=false;
 let pos=null;try{pos=JSON.parse(localStorage.getItem('botpos'))}catch{}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const spot=(x,y)=>{bot.style.left=clamp(x,8,cv.clientWidth-50)+'px';bot.style.top=clamp(y,8,cv.clientHeight-130)+'px';place()};
-const place=()=>{const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top);
- if(!tag.hidden){const w=tag.offsetWidth,t=tag.offsetHeight;tag.style.left=clamp(x+21-w/2,6,cv.clientWidth-w-6)+'px';tag.style.top=(y+48+t<cv.clientHeight-75?y+48:y-t-6)+'px'}dock()};
-const dock=()=>{if(box.hidden)return;const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top),w=box.offsetWidth,hh=box.offsetHeight;
- box.style.left=clamp(x<cv.clientWidth/2?x:x+42-w,8,cv.clientWidth-w-8)+'px';box.style.top=(y-hh-8>=8?y-hh-8:y+50)+'px'};
+const spot=(x,y)=>{bot.style.left=clamp(x,6,cv.clientWidth-54)+'px';bot.style.top=clamp(y,6,cv.clientHeight-125)+'px';place()};
+const place=()=>{dock();if(tag.hidden)return;const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top),w=tag.offsetWidth,walk=$('#w').classList.contains('walk');
+ tag.style.left=clamp(walk?x+24-w/2:x-w-4>=6?x-w-4:x+52,6,cv.clientWidth-w-6)+'px';tag.style.top=(walk?y+50:y+13)+'px'};
+const dock=()=>{if(box.hidden)return;const x=parseFloat(bot.style.left),w=box.offsetWidth,hh=box.offsetHeight;
+ const y=Math.max(6,Math.min(parseFloat(bot.style.top),cv.clientHeight-75-hh-52));bot.style.top=y+'px';
+ box.style.left=clamp(x<cv.clientWidth/2?x:x+48-w,8,cv.clientWidth-w-8)+'px';box.style.top=y+52+'px'};
 const home=()=>{pos?spot(pos[0]*cv.clientWidth,pos[1]*cv.clientHeight):spot(cv.clientWidth,cv.clientHeight)};
 const paint=()=>document.querySelectorAll('.nd').forEach(d=>{d.classList.toggle('ghost',ghost.has(d.dataset.n));d.classList.toggle('work',d.dataset.n===work)});
+const busy=aiBusy;aiBusy=function(on){busy(on);bot.classList.toggle('busy',on);if(on)botTag('دارم فکر می‌کنم…');else tag.hidden=true};
 const base=draw;draw=function(){base();paint()};
 const covered=()=>TAB!='ed'||['#tg','#ai','#ins'].some(q=>$(q)?.classList.contains('open'))||document.body.classList.contains('lib');
 const sync=()=>{const c=covered();bot.hidden=c;tag.style.visibility=c?'hidden':'';if(c)box.hidden=true};
@@ -841,22 +850,20 @@ window.botPlay=async(df,old,msg)=>{
  finish(msg);fit();
 };
 async function send(text,approved){
- if(AIREQ)return;said=false;box.hidden=true;bot.classList.add('busy');botTag('دارم فکر می‌کنم…');
+ if(AIREQ)return;said=false;box.hidden=true;
  try{await aiAsk(text,approved)}catch(e){console.error(e);AIREQ=0;AIJOB=null;aiBusy(false);botDone('خطایی پیش آمد؛ دوباره بفرست.')}
  if(!said)botDone($('#aistt')?.textContent||'');
 }
 let grab=null,moved=false;
-bot.addEventListener('pointerdown',e=>{moved=false;if(bot.classList.contains('busy'))return;grab=[e.clientX,e.clientY,parseFloat(bot.style.left),parseFloat(bot.style.top)];bot.setPointerCapture(e.pointerId)});
+bot.addEventListener('pointerdown',e=>{moved=false;if($('#w').classList.contains('walk'))return;grab=[e.clientX,e.clientY,parseFloat(bot.style.left),parseFloat(bot.style.top)];bot.setPointerCapture(e.pointerId)});
 bot.onpointermove=e=>{if(!grab)return;const dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;bot.classList.add('drag');spot(grab[2]+dx,grab[3]+dy)};
 const drop=()=>{if(grab&&moved){pos=[parseFloat(bot.style.left)/cv.clientWidth,parseFloat(bot.style.top)/cv.clientHeight];try{localStorage.setItem('botpos',JSON.stringify(pos))}catch{}}grab=null;bot.classList.remove('drag')};
 bot.addEventListener('pointerup',drop);bot.addEventListener('pointercancel',drop);
-const stop=()=>{aiStop();finish('متوقف شد.')};
-tag.lastChild.onclick=stop;
 bot.onclick=()=>{
  if(moved){moved=false;return}
- if(AIREQ){stop();return}
+ if(AIREQ){aiOpen();return}
  if(ghost.size||work){finish();fit();return}
- box.hidden=!box.hidden;if(!box.hidden){ok.hidden=!AIPEND;dock();inp.focus()}
+ box.hidden=!box.hidden;if(!box.hidden){ok.hidden=!AIPEND;dock()}else home()
 };
 box.onclick=e=>{const a=e.target.dataset.a;
  if(a=='send'&&inp.value.trim()){const q=inp.value.trim();inp.value='';send(q)}

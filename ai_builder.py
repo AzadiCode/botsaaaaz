@@ -108,6 +108,8 @@ def apply(nodes, out):
             errors.append(f"{nid}: دکمه‌ی نامعتبر")
             continue
         new[nid] = {"id": nid, "type": n["type"], "cfg": cfg, "next": nxt, "buttons": rows}
+        if nodes.get(nid, {}).get("grp"):
+            new[nid]["grp"] = nodes[nid]["grp"]
     if out.get("upsert"):
         new = split_media(new)
     if len(new) > config.MAX_NODES:

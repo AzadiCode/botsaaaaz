@@ -15,7 +15,7 @@ ADMIN_IDS = {int(x) for x in env("ADMIN_IDS").replace(",", " ").split() if x.isd
 WORKERS = int(env("WORKERS", "4"))
 
 MAX_PROJECTS = int(env("MAX_PROJECTS", "10"))
-MAX_NODES = 100
+MAX_NODES = 600
 MAX_STEPS = 40           # سقف گام در هر اجرا (ضد حلقه)
 MAX_RECORDS = 5000       # سقف رکورد داده برای هر ربات
 MAX_VERSIONS = 20

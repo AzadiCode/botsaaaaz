@@ -187,6 +187,8 @@ def decompile(nodes):
             n["out"] = [{"t": ports[p] if len(keep) > 1 else "", "to": nxt.get(p), "p": p} for p in keep]
         if n["k"] == "adv":
             n["title"] = registry.title(b)
+        if b.get("grp"):
+            n["g"] = b["grp"]
         N[nid] = n
     return {"N": N, "seq": max(int(x[1:]) for x in N)}
 
@@ -487,6 +489,11 @@ def compile_graph(g, base=None):
             raise ValueError
         else:
             nodes[nid] = compile_node(n, nid, N)
+        grp = str(n.get("g") or "").strip()[:30]      # بخش بوم
+        if grp:
+            nodes[nid]["grp"] = grp
+        else:
+            nodes[nid].pop("grp", None)
     return nodes
 
 

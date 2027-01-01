@@ -319,7 +319,7 @@ d.v='name';e.fields='نام={name}';f.text='ممنون {name}! ثبت‌نام �
 const W=188,hgt=n=>66+(n.out.length>1?n.out.length*26:0),py=(n,i)=>n.out.length>1?n.y+65+i*26+13:n.y+33;
 const curve=(x,y,X,Y)=>{const k=Math.max(45,Math.abs(X-x)/2);return `M${x} ${y}C${x-k} ${y} ${X+k} ${Y} ${X} ${Y}`};
 const tinfo=n=>T[n.k]||[n.title||'بلوک','#8ea0c0','M12 8v8M8 12h8',''];
-const OPS={set:'=',add:'+',sub:'−',mul:'×',append:'+='};
+const OPS={set:'=',add:'+',sub:'−',mul:'×',div:'÷',mod:'%',random:'🎲',append:'+='};
 const cRules=n=>n.rules!==undefined&&n.rules!==null?n.rules:(n.v?n.v+' = '+(n.r||''):(n.text||''));
 const saveFields=n=>n.fields!==undefined&&n.fields!==null?n.fields:(n.v?n.v+'={'+n.v+'}':'');
 function txt(n){const k=n.k;if(k=='set')return (n.v||'?')+' '+(OPS[n.op||'set']||'=')+' '+(n.text||'');if(k=='branch')return 'روی متغیر '+(n.v||'?');if(k=='sub')return 'اجرای یک زیرمسیر';if(k=='load')return (n.text||'records')+' → '+(n.v||'?');if(k=='save'||k=='erase')return n.text||'records';if(k=='cond')return cRules(n);if(k=='media')return n.text||n.media?.kind||'';if(k=='join')return n.target||'';return n.text||n.title||''}
@@ -428,7 +428,7 @@ h+=`<button type="button" class="addb" onclick="addCase()"${n.out.length>=9?' di
 return h+tip('مقدار متغیر با هر حالت مقایسه می‌شود و به اولین حالت برابر می‌رود. اگر هیچ‌کدام نخورد به خروجی «بقیه» می‌رود.')}
 if(k=='set'){
 let h=sec('متغیر')+vf('v','کدام متغیر عوض شود؟')+vsug(VSUG.set);
-h+=sec('عملیات')+seg('op',[['set','جایگزین'],['add','اضافه'],['sub','کم'],['mul','ضرب'],['append','چسباندن']]);
+h+=sec('عملیات')+seg('op',[['set','جایگزین'],['add','اضافه'],['sub','کم'],['mul','ضرب'],['div','تقسیم'],['mod','باقیمانده'],['random','تصادفی'],['append','چسباندن']]);
 return h+ta('مقدار','text','مقدار یا {متغیر}')+vbar('text')}
 if(k=='save'){
 const rows=saveRows(n);
@@ -478,7 +478,7 @@ async function branch(id,me,ret=[],k=0){
  if(n.k=='ask'||n.k=='menu'){const p=await askUser(id,n,me);if(p==null||me!=runId)return;i=p}
  if(n.k=='api'&&n.v)val[n.v]='داده نمونه';
  if(n.k=='load'&&n.v)val[n.v]='داده نمونه';
- if(n.k=='set'){const old=val[n.v],v=fill(n.text),op=n.op||'set';if(['add','sub','mul'].includes(op)){const a=NUM(old)??0,b=NUM(v)??0;val[n.v]=String(op=='add'?a+b:op=='sub'?a-b:a*b)}else if(op=='append')val[n.v]=String(old??'')+v;else val[n.v]=v;log.push([0,(n.v||'?')+' '+(OPS[op]||'=')+' '+val[n.v]])}
+ if(n.k=='set'){const old=val[n.v],v=fill(n.text),op=n.op||'set';if(op=='random'){const m=String(v).match(/^\s*(-?\d+)\s*(?:-|تا|\.\.)\s*(-?\d+)\s*$/),l=String(v).split('|').map(x=>x.trim()).filter(Boolean),r=k=>Math.floor(Math.random()*k);val[n.v]=m?String(Math.min(+m[1],+m[2])+r(Math.abs(m[2]-m[1])+1)):l[r(l.length)]??''}else if(['add','sub','mul','div','mod'].includes(op)){const a=NUM(old)??0,b=NUM(v)??0;val[n.v]=String(op=='add'?a+b:op=='sub'?a-b:op=='mul'?a*b:!b?0:op=='div'?Math.round(a/b*100)/100:((a%b)+b)%b)}else if(op=='append')val[n.v]=String(old??'')+v;else val[n.v]=v;log.push([0,(n.v||'?')+' '+(OPS[op]||'=')+' '+val[n.v]])}
  if(n.k=='cond')i=condOk(n)?0:1;
  if(n.k=='branch'){const v=String(val[n.v]??'').trim(),cs=n.out.slice(0,-1),j=cs.findIndex(o=>String(o.t||'').trim()===v);i=j>=0?j:n.out.length-1}
  if(n.k=='delay')log.push([0,'⏳ مکث '+n.text+' ثانیه']);
@@ -623,7 +623,7 @@ aiSt('');requestAnimationFrame(aiFit);aiEnd();
 }
 function openTest(){if(TAB!='ed')setTab('ed');aiClose();runId++;cur=null;waiting=false;asks=[];log=[];hot=[];act=new Set();val={};done=new Set();sheet();$('#tg').classList.add('open');draw();chat()}
 function run(id){val={};done=new Set();return step(id)}
-function pick(i){if(!waiting||!asks.length)return;const n=asks[0].n,o=n.out[i];if(!o)return;log.push([1,o.t]);answer(i)}
+function pick(i){if(!waiting||!asks.length)return;const n=asks[0].n,o=n.out[i];if(!o)return;val.button=o.t;log.push([1,o.t]);answer(i)}
 function say(){const x=$('#say').value.trim();if(!x)return;$('#say').value='';log.push([1,x]);const cmd=Object.values(N).find(q=>q.k=='start'&&q.text.trim()==x);if(cmd){waiting=false;cur=null;asks=[];chat();return run(cmd.id)}const a=asks[0];if(!waiting||!a||a.n.k!='ask'){if(!waiting&&x[0]=='/')log.push([0,'دستوری با این نام ساخته نشده']);return chat()}const n=a.n,re={num:/^[0-9۰-۹]+$/,tel:/^(09|۰۹)[0-9۰-۹]{9}$/,mail:/^\S+@\S+\.\S+$/}[n.type];if(re&&!re.test(x)){log.push([0,'پاسخ معتبر نیست، دوباره بفرستید']);return chat()}if(n.v)val[n.v]=x;answer(0)}
 const cv=$('#cv'),P=new Map();let D=null;
 const world=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-V.x)/V.z,(e.clientY-r.top-V.y)/V.z]};
@@ -634,13 +634,13 @@ cv.onpointerup=cv.onpointercancel=e=>{if(!P.delete(e.pointerId))return;const d=D
 cv.onwheel=e=>{if(e.target.closest('#tg,#ai,#pop,#pg'))return;e.preventDefault();const r=cv.getBoundingClientRect();if(e.ctrlKey||(!e.deltaX&&Math.abs(e.deltaY)>=50))zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top);else{V.x-=e.deltaX;V.y-=e.deltaY;view()}};
 addEventListener('resize',view);
 let val={},H=[],hi=-1;
-const SVARS=['first_name','user_id','start_arg'];
+const SVARS=['first_name','user_id','start_arg','button'];
 const vars=()=>[...new Set([...SVARS,...Object.values(N).filter(n=>['ask','api','load','set','branch'].includes(n.k)&&n.v).map(n=>n.v)])];
 const fill=t=>String(t??'').replace(/\{((?:g\.)?[^\W\d]\w{0,30})\}/g,(m,k)=>val[k]??m);
 const DIG=s=>String(s??'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const NUM=v=>{const t=DIG(v).replace(/,/g,'').trim();if(t==='')return null;const x=Number(t);return isFinite(x)&&Math.abs(x)<=1e15?x:null};
 function condOk(n){const lines=cRules(n).split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length)return false;
- const test=l=>{const m=l.match(/^\s*((?:g\.)?[^\W\d]\w{0,30})\s*(>=|<=|!=|=|>|<|contains|empty|filled)\s*(.*?)\s*$/);if(!m)return false;const left=String(val[m[1]]??''),o=m[2],right=fill(m[3]);if(o=='empty')return left==='';if(o=='filled')return left!=='';if(o=='contains')return left.includes(right);const a=NUM(left),b=NUM(right),ok=a!==null&&b!==null,x=ok?a:left,y=ok?b:right;if(!ok&&!['=','!='].includes(o))return false;return o=='='?x===y:o=='!='?x!==y:o=='>'?x>y:o=='<'?x<y:o=='>='?x>=y:x<=y};
+ const test=l=>{const m=l.match(/^\s*((?:g\.)?[^\W\d]\w{0,30})\s*(>=|<=|!=|=|>|<|contains|empty|filled)\s*(.*?)\s*$/);if(!m)return false;const left=String(val[m[1]]??''),o=m[2],right=m[3] in val?String(val[m[3]]):fill(m[3]);if(o=='empty')return left==='';if(o=='filled')return left!=='';if(o=='contains')return left.includes(right);const a=NUM(left),b=NUM(right),ok=a!==null&&b!==null,x=ok?a:left,y=ok?b:right;if(!ok&&!['=','!='].includes(o))return false;return o=='='?x===y:o=='!='?x!==y:o=='>'?x>y:o=='<'?x<y:o=='>='?x>=y:x<=y};
  const res=lines.map(test);return n.mode=='any'?res.some(Boolean):res.every(Boolean)}
 function issues(){const seen=new Set(),q=Object.values(N).filter(n=>n.k=='start').map(n=>n.id),r=[];while(q.length){const id=q.pop();if(N[id]&&!seen.has(id)){seen.add(id);N[id].out.forEach(o=>q.push(...tgs(o)))}}
 for(const n of Object.values(N)){const k=n.k;if(!seen.has(n.id))r.push([n.id,'از شروع به آن راهی نیست']);if(k=='adv')continue;const t=String(n.text??'').trim();

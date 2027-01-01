@@ -2,7 +2,7 @@
 import re, json
 import registry, engine
 
-SYSTEM_VARS = {"first_name", "user_id", "username", "start_arg"}
+SYSTEM_VARS = {"first_name", "user_id", "username", "start_arg", "button"}
 
 
 def check(nodes):

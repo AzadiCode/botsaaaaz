@@ -11,7 +11,7 @@ from tg import esc
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
 KINDS = {"start", "msg", "media", "menu", "ask", "cond", "branch", "set", "save", "load", "erase", "api", "delay", "note", "sub", "join", "adv"}
 ANSWER = {"": "text", "num": "number", "tel": "phone", "mail": "email", "photo": "photo"}
-OPS = ("set", "add", "sub", "mul", "append")
+OPS = ("set", "add", "sub", "mul", "div", "mod", "random", "append")
 VARNAME = re.compile(r"[^\W\d]\w*")
 
 

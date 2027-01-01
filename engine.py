@@ -4,7 +4,7 @@ io باید داشته باشد: send(node, text_html, keyboard) · notify(html)
 · delay(seconds, node_id, stack) · note(text)
 state: {"vars":{}, "wait":None, "replies":{}}  و  gvars: متغیرهای سراسری
 """
-import re, json
+import re, json, random
 import config, registry
 from tg import esc
 
@@ -52,6 +52,10 @@ def check_rule(line, state, gvars):
     if not m:
         raise FlowError("شرط نامعتبر: " + line)
     left, op, right = get_var(state, gvars, m[1]), m[2], render(m[3], state, gvars, escape=False)
+    # «guess = secret»: اگر طرف راست نام یک متغیرِ مقداردار است، مقدارش مقایسه می‌شود
+    bag, key = (gvars, m[3][2:]) if m[3].startswith("g.") else (state["vars"], m[3])
+    if key in bag:
+        right = str(bag[key])
     if op == "empty":
         return str(left) == ""
     if op == "filled":
@@ -64,6 +68,17 @@ def check_rule(line, state, gvars):
         if op not in ("=", "!="):
             return False
     return {"=": a == b, "!=": a != b, ">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[op]
+
+
+def pick_random(spec):
+    """«1-100» عدد تصادفی؛ «سنگ|کاغذ|قیچی» یکی از گزینه‌ها."""
+    m = re.fullmatch(r"\s*(-?\d{1,12})\s*(?:-|تا|\.\.)\s*(-?\d{1,12})\s*", spec.translate(DIGITS))
+    if m:
+        return random.randint(*sorted((int(m[1]), int(m[2]))))
+    options = [x.strip() for x in spec.split("|") if x.strip()]
+    if len(options) < 2:
+        raise FlowError("تصادفی: «1-100» یا «الف|ب|ج» بنویسید")
+    return random.choice(options)
 
 
 def pairs(text):
@@ -128,11 +143,16 @@ def step(node, state, gvars, io, stack):
         name, op = c.get("var", ""), c.get("op", "set")
         value = render(c.get("value"), state, gvars, escape=False)
         old = get_var(state, gvars, name)
-        if op in ("add", "sub", "mul"):
+        if op == "random":
+            value = pick_random(value)
+        elif op in ("add", "sub", "mul", "div", "mod"):
             a, b = number(old or 0), number(value)
             if a is None or b is None:
                 raise FlowError(f"عملیات عددی روی مقدار غیرعددی ({name})")
-            value = number(a + b if op == "add" else a - b if op == "sub" else a * b)
+            if op in ("div", "mod") and b == 0:
+                raise FlowError("تقسیم بر صفر")
+            value = number(a + b if op == "add" else a - b if op == "sub" else a * b if op == "mul"
+                           else round(a / b, 2) if op == "div" else a % b)
             if value is None:
                 raise FlowError("عدد بیش از حد بزرگ است")
         elif op == "append":
@@ -345,10 +365,12 @@ def handle(nodes, event, state, gvars, io):
             run(nodes, nid, state, gvars, io)
             return True
         try:
-            target = nodes[nid]["buttons"][i][j]["go"]
+            pressed = nodes[nid]["buttons"][i][j]
+            target = pressed["go"]
         except (KeyError, IndexError):
             return False
         state["wait"] = None
+        state["vars"]["button"] = pressed.get("label", "")
         run_with_media(nodes, target, state, gvars, io)
         return True
     text = event.get("text") or ""
@@ -364,6 +386,7 @@ def handle(nodes, event, state, gvars, io):
                 return True
     if text in state["replies"] and state["replies"][text] in nodes:
         state["wait"] = None
+        state["vars"]["button"] = text
         run(nodes, state["replies"][text], state, gvars, io)
         return True
     wait = state.get("wait")

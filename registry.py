@@ -26,7 +26,7 @@ NODES = {
     "set": dict(title="🧮 متغیر", what="مقدار یک متغیر را تغییر می‌دهد. متغیر سراسری با g. شروع می‌شود.",
                 input="مقدار یا متغیر", output="متغیر جدید", ports={"next": "بعدی", "error": "هنگام خطا"},
                 fields=[("var", "نام متغیر", "var", False, True),
-                        ("op", "عملیات", "choice:set=قراردادن,add=جمع,sub=تفریق,mul=ضرب,append=چسباندن متن", False, False),
+                        ("op", "عملیات", "choice:set=قراردادن,add=جمع,sub=تفریق,mul=ضرب,div=تقسیم,mod=باقیمانده,random=تصادفی,append=چسباندن متن", False, False),
                         ("value", "مقدار", "line", False, True)]),
     "save": dict(title="💾 ذخیره‌ی داده", what="یک رکورد در یک مجموعه‌ی داده می‌سازد.",
                  input="متغیرها", output="رکورد", ports={"next": "بعدی", "error": "هنگام خطا"},
@@ -93,6 +93,9 @@ def edges(node):
 FORMATS = {
     "rules": "هر خط «متغیر عملگر مقدار»؛ عملگرها: = != > < >= <= contains empty filled",
     "pairs": "هر خط «نام=مقدار» در یک رشته",
+    "تصادفی": "set با op=random و value مثل «1-100» یا «سنگ|کاغذ|قیچی». هرگز عدد مخفی یا انتخاب ربات را ثابت ننویس",
+    "دکمه": "متن دکمه‌ی زده‌شده در {button} است (برای branch و بازی‌ها)",
+    "مقایسه": "دو متغیر: «guess > {secret}»",
     "lines": "هر خط یک حالت در یک رشته؛ خروجی‌ها به ترتیب c0..c7 و بقیه next",
     "var": "نام متغیر بدون آکولاد و فاصله",
     "html": "متن؛ متغیر به شکل {name}",
@@ -108,6 +111,15 @@ def _n(t, cfg, next=None, buttons=None):
 
 
 PATTERNS = {
+    "بازی حدس عدد": {
+        "n1": _n("command", {"command": "start"}, {"next": "n2"}),
+        "n2": _n("set", {"var": "secret", "op": "random", "value": "1-100"}, {"next": "n3"}),
+        "n3": _n("ask", {"text": "عدد بین ۱ تا ۱۰۰ را حدس بزن", "var": "guess", "kind": "number"}, {"next": "n4"}),
+        "n4": _n("condition", {"rules": "guess = {secret}"}, {"yes": "n5", "no": "n6"}),
+        "n5": _n("message", {"text": "درست بود 🎉"}, buttons=[[{"label": "دوباره", "go": "n2"}]]),
+        "n6": _n("condition", {"rules": "guess > {secret}"}, {"yes": "n7", "no": "n8"}),
+        "n7": _n("message", {"text": "کوچک‌تر است ⬇️"}, {"next": "n3"}),
+        "n8": _n("message", {"text": "بزرگ‌تر است ⬆️"}, {"next": "n3"})},
     "منو با بازگشت": {
         "n1": _n("command", {"command": "start"}, {"next": "n2"}),
         "n2": _n("message", {"text": "سلام {first_name}! یک گزینه را انتخاب کنید."},

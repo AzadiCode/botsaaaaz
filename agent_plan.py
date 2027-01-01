@@ -104,4 +104,5 @@ def compile(nodes, out):
             errors.append(f"قدم {k}: ناقص یا اشاره به بخش ناموجود")
     out["upsert"] = {**explicit, **up}
     out["delete"] = sorted(drop)
+    out["by_code"] = sorted(set(up) - set(explicit))
     return errors

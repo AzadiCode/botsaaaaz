@@ -1,4 +1,5 @@
 """مینی‌اپ استودیو: صفحه‌ی index.html و API آن. گراف مینی‌اپ به بخش‌های موتور تبدیل می‌شود."""
+import ai_context
 import os, re, time, json, hmac, hashlib, copy, threading
 from urllib.parse import parse_qsl
 from flask import request, send_file, jsonify
@@ -492,15 +493,32 @@ def compile_graph(g, base=None):
 def ai_build(nodes, request, tries=3, on_part=None, history=None, approved=True, pid=None, status=None):
     """درخواست کاربر را با هوش مصنوعی به بخش‌های موتور تبدیل می‌کند؛ خروجی: (پاسخ مدل، بخش‌ها، خطاها)."""
     logs = store.db.logs.find({"pid": pid}).sort("t", -1).limit(8) if pid else []
-    slim = {i: {k: v for k, v in n.items() if k != "id" and v not in ({}, [])} for i, n in nodes.items()}
-    info = {"CATALOG": ai_builder.catalog(), "CURRENT": slim, "APPROVED": bool(approved),
-            "HISTORY": ["%s: %s" % (h.get("role"), str(h.get("content"))[:400]) for h in (history or [])][-8:],
+    p = store.db.projects.find_one({"_id": pid}) if pid else None
+    base = {"CATALOG": ai_builder.catalog(), "APPROVED": bool(approved),
+            "MEMORY": (p or {}).get("memo", []),
+            "HISTORY": ["%s: %s" % (h.get("role"), str(h.get("content"))[:250]) for h in (history or [])][-4:],
             "PROBLEMS": validate.check(nodes) if nodes else [],
             "LOGS": [str(x.get("msg"))[:200] for x in logs],
             "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
-    messages = [{"role": "system", "content": ai_builder.RULES},
-                {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str, separators=(",", ":")) + "\nREQUEST: " + request}]
-    return ai_builder.generate(nodes, messages, on_part, status, tries)
+
+    def ask(full):
+        shown = nodes if full is None else {i: nodes[i] for i in nodes if i in full}
+        info = {**base, "CURRENT": {i: {k: v for k, v in n.items() if k != "id" and v not in ({}, [])}
+                                    for i, n in shown.items()}}
+        if full is not None:
+            info["OUTLINE"] = ai_context.outline(nodes, full)
+        messages = [{"role": "system", "content": ai_builder.RULES},
+                    {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str,
+                                                           separators=(",", ":")) + "\nREQUEST: " + request}]
+        return ai_builder.generate(nodes, messages, on_part, status, tries)
+
+    full = ai_context.pick(nodes, request)
+    out, new, errors = ask(full)
+    if full is not None:        # مدل بلوکی را لازم دارد یا ندیده بازنویسی کرده: یک بار با ربات کامل
+        unseen = (set(out.get("upsert") or {}) & set(nodes)) - full - set(out.get("by_code") or [])
+        if unseen or out.get("need"):
+            out, new, errors = ask(None)
+    return out, new, errors
 
 
 AIJOBS = {}      # شناسهٔ کار → وضعیت زندهٔ درخواست هوش مصنوعی در مینی‌اپ
@@ -655,6 +673,9 @@ def _ai_run(jid, job, nodes, text, chat, approved):
         res = {"error": "لغو شد."} if job.get("cancel") else _ai_finish(job, out, new, errors)
     except Exception as e:
         res = {"error": ai_pool.explain(e) + " دوباره تلاش کنید."}
+    if res.get("changed"):                      # حافظه‌ی کوتاه پروژه (بدون درخواست اضافه به مدل)
+        p = store.db.projects.find_one({"_id": job["pid"]}) or {}
+        store.db.projects.update_one({"_id": job["pid"]}, {"$set": {"memo": (p.get("memo", []) + [text[:120]])[-6:]}})
     res["took"] = ai_pool.trace_text(time.time() - job["at"])
     job["result"], job["done"], job["end"] = res, True, time.time()
 

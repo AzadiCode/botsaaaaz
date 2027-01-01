@@ -574,7 +574,7 @@ try{
   dv=r.dv??dv;
   const p=(r.reply||r.plan||r.question||'').trim();
   if(p&&p!=lastText){lastText=p;bub.classList.remove('typing');bub.querySelector('.amt').textContent=p;aiEnd()}
-  if(r.draft&&r.draft.N){gotDraft=true;aiApplyGraph(r.draft);const df=aiDiff(AIORIGN);aiFillRows(bub,df);aiSt('در حال ساخت… '+(df.fresh.length+df.changed.length).toLocaleString('fa')+' تغییر دیده شد',0,true);requestAnimationFrame(aiFit)}
+  if(r.draft&&r.draft.N)botTag('دارم نقشه را می‌کشم…');
   if(r.status&&!r.done)aiSt(r.status,0,true);
   if(r.done){res=r.result||{error:'پاسخ نامعتبر بود.'};break}
   await new Promise(z=>setTimeout(z,320));
@@ -584,7 +584,7 @@ if(AIREQ!=token)return;
 AIREQ=0;AIJOB=null;AIBUB=null;aiBusy(false);bub.classList.remove('typing');
 const amt=bub.querySelector('.amt'),act=bub.querySelector('.aiact');
 if(res.error){
- aiRollback();amt.textContent=res.error;bub.classList.add('bad');aiSt('');
+ aiRollback();botDone(res.error);amt.textContent=res.error;bub.classList.add('bad');aiSt('');
  AICH.push({role:'assistant',content:'خطا: '+res.error});
  if(res.next&&res.next.length)aiChips(res.next);
  aiEnd();requestAnimationFrame(aiFit);return;
@@ -592,14 +592,14 @@ if(res.error){
 const msg=(res.message||'').trim()||'انجام شد.';
 if(res.changed&&res.graph&&res.graph.N){
  AIUNDO=true;aiApplyGraph(res.graph);
- const df=aiDiff(AIORIGN);amt.textContent=msg;aiFillRows(bub,df);
+ const df=aiDiff(AIORIGN);amt.textContent=msg;aiFillRows(bub,df);botPlay(df,AIORIGN,msg);
  act.innerHTML='<button class="aiundo" onclick="aiUndo(this)">↩️ برگرداندن</button>';
  aiSt('ساخته و وصل شد ✅ '+(res.took||''));
  AICH.push({role:'assistant',content:msg});
  aiChips(res.next||[]);
 }else{
  if(gotDraft||snap()!=AIORIG)aiRollback();
- amt.textContent=msg;
+ amt.textContent=msg;botDone(msg,!!res.plan);
  if(res.plan&&res.plan!=msg){const pd=bub.querySelector('.aipl');pd.hidden=false;pd.textContent=res.plan}
  AICH.push({role:'assistant',content:(msg+(res.plan?'\n'+res.plan:'')).slice(0,1200)});
  if(res.plan){AIPEND={text:q};act.innerHTML='<button class="go" onclick="aiConfirmPlan()">✅ همین را بساز</button><button onclick="aiCancelPlan(this)">✖️ لغو</button>'}
@@ -764,3 +764,76 @@ async function srvToken(){const r=await srv('token',{id:PID,token:$('#token').va
 async function srvPublish(){if(!PID)return toast('اول یک ربات بسازید');if(!await flush())return;const r=await srv('publish',{id:PID});if(r.error){toast(r.error);if(r.node)focusNode(r.node);else if(!PROJ.bot)srvMenu();return}PROJ=r.project;toast(r.message)}
 window.addEventListener('online',()=>ping());window.addEventListener('offline',()=>{if(NET!='off')setNet('off')});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});setInterval(()=>ping(),8000);paintNet('wait');boot();ping();
 </script></html>
+<style>
+#bot{position:absolute;z-index:6;width:46px;height:46px;border-radius:15px;border:1px solid var(--l);background:var(--s2);color:var(--a);display:grid;place-items:center;padding:0;transition:left .55s cubic-bezier(.4,.1,.2,1),top .55s cubic-bezier(.4,.1,.2,1)}
+#bot svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+#bot .eye{fill:#6fe3c1;stroke:none;transform-origin:center;transform-box:fill-box;animation:blink 4s infinite}
+#bot.busy svg{animation:hop .6s ease-in-out infinite}
+@keyframes blink{94%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes hop{50%{transform:translateY(-4px)}}
+#botbox,#bottag{position:absolute;z-index:6;background:var(--s);border:1px solid var(--l);color:var(--a);border-radius:12px;font-size:13px}
+#botbox{right:68px;width:min(270px,calc(100% - 82px));padding:6px}
+#botbox p{margin:2px 6px 6px;max-height:84px;overflow:auto;line-height:1.7}
+#botbox div{display:flex;gap:4px}
+#botbox input{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;padding:6px}
+#botbox button{background:var(--s2);border:1px solid var(--l);border-radius:8px;color:inherit;font:inherit;padding:5px 10px}
+#bottag{padding:4px 9px;pointer-events:none;white-space:nowrap;transition:left .55s,top .55s}
+#w.walk{transition:transform .55s cubic-bezier(.4,.1,.2,1)}
+.nd.ghost{opacity:.18;border-style:dashed}
+.nd.work{outline:2px solid #6fe3c1;outline-offset:4px}
+#cv [onclick="toggleAi()"]{display:none}
+@media(prefers-reduced-motion:reduce){#bot,#bot *,#bottag,#w.walk{animation:none!important;transition:none!important}}
+</style>
+<script>
+(()=>{
+const el=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;cv.appendChild(e);e.onpointerdown=e.onpointerup=x=>x.stopPropagation();e.onwheel=x=>x.stopPropagation();return e};
+const bot=el('button','bot','<svg viewBox="0 0 24 24"><path d="M12 7V4M3 12v3M21 12v3"/><circle cx="12" cy="3" r="1"/><rect x="5" y="7" width="14" height="12" rx="4"/><circle class="eye" cx="9.5" cy="12.5" r="1.3"/><circle class="eye" cx="14.5" cy="12.5" r="1.3"/><path d="M10 16h4"/></svg>');
+bot.type='button';bot.setAttribute('aria-label','ایجنت سازنده');
+const box=el('div','botbox','<p hidden></p><div><input placeholder="چی بسازم یا عوض کنم؟" maxlength="1000"><button data-a="send">ارسال</button></div><div><button data-a="ok" hidden>همین را بساز</button><button data-a="chat">گفتگو و برگرداندن</button></div>');
+const tag=el('div','bottag',''),p=box.querySelector('p'),inp=box.querySelector('input'),ok=box.querySelector('[data-a=ok]');
+box.hidden=tag.hidden=true;
+let ghost=new Set(),work=null,playing=0,said=false;
+const home=()=>{bot.style.left=cv.clientWidth-60+'px';bot.style.top=cv.clientHeight-150+'px';box.style.bottom='104px'};
+const paint=()=>document.querySelectorAll('.nd').forEach(d=>{d.classList.toggle('ghost',ghost.has(d.dataset.n));d.classList.toggle('work',d.dataset.n===work)});
+const base=draw;draw=function(){base();paint()};
+const tab=setTab;setTab=function(...a){tab(...a);bot.hidden=TAB!='ed';if(bot.hidden)box.hidden=tag.hidden=true};
+const show=(t,plan)=>{p.hidden=!t;p.textContent=t||'';ok.hidden=!plan;box.hidden=false};
+const place=()=>{tag.style.left=Math.max(6,parseFloat(bot.style.left)-40)+'px';tag.style.top=parseFloat(bot.style.top)+50+'px'};
+window.botTag=t=>{tag.textContent=t;tag.hidden=false;place()};
+const finish=msg=>{playing++;ghost.clear();work=null;$('#w').classList.remove('walk');bot.classList.remove('busy');tag.hidden=true;home();paint();if(msg)show(msg)};
+window.botDone=(msg,plan)=>{said=true;finish();show(msg,plan)};
+window.botPlay=async(df,old,msg)=>{
+ said=true;const me=++playing,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const gone=Object.keys(old).filter(id=>!N[id]),list=[...df.fresh.map(id=>[id,'می‌سازم']),...df.changed.map(id=>[id,'تغییر می‌دهم']),...gone.map(id=>[id,'برداشته شد'])];
+ ghost=new Set(df.fresh);box.hidden=true;bot.classList.add('busy');paint();$('#w').classList.add('walk');
+ const ms=Math.max(350,Math.min(900,9000/(list.length||1)));
+ for(let i=0;i<list.length;i++){
+  const[id,verb]=list[i],n=N[id]||old[id];if(!n||n.x==null)continue;
+  V.z=Math.max(.7,Math.min(1,V.z));V.x=cv.clientWidth/2-(n.x+94)*V.z;V.y=cv.clientHeight*.4-(n.y+33)*V.z;view();
+  bot.style.left=Math.min(cv.clientWidth-52,cv.clientWidth/2+94*V.z+6)+'px';bot.style.top=cv.clientHeight*.4-23+'px';
+  botTag(verb+' ('+(i+1).toLocaleString('fa')+' از '+list.length.toLocaleString('fa')+')');
+  await wait(ms*.6);if(me!=playing)return;
+  ghost.delete(id);work=id;paint();
+  await wait(ms*.4);if(me!=playing)return;
+ }
+ finish(msg);fit();
+};
+async function send(text,approved){
+ if(AIREQ)return;said=false;box.hidden=true;bot.classList.add('busy');botTag('دارم فکر می‌کنم…');
+ await aiAsk(text,approved);
+ if(!said)botDone($('#aistt')?.textContent||'');
+}
+bot.onclick=()=>{
+ if(AIREQ){aiStop();finish('متوقف شد.');return}
+ if(ghost.size||work){finish();fit();return}
+ home();box.hidden=!box.hidden;if(!box.hidden){ok.hidden=!AIPEND;inp.focus()}
+};
+box.onclick=e=>{const a=e.target.dataset.a;
+ if(a=='send'&&inp.value.trim()){const q=inp.value.trim();inp.value='';send(q)}
+ if(a=='ok'&&AIPEND){AIPEND=null;send('طرح بالا را تأیید می‌کنم؛ کامل بساز.',true)}
+ if(a=='chat'){box.hidden=true;aiOpen()}
+};
+inp.onkeydown=e=>{if(e.key=='Enter')box.querySelector('[data-a=send]').click()};
+addEventListener('resize',home);new ResizeObserver(()=>{if(!playing||!bot.classList.contains('busy'))home()}).observe(cv);
+})();
+</script>

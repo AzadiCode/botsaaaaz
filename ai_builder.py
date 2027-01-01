@@ -1,4 +1,5 @@
 """مغز هوشمند: درخواست فارسی ← تغییر در نمودار موتور. فقط از قابلیت‌های registry استفاده می‌کند."""
+import agent_plan
 import json, re, copy, time, threading, logging
 import config, registry, validate, ai_pool, preview, db as store
 from tg import esc
@@ -26,7 +27,7 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - «یک پیام» یا «هم‌زمان» (متن+رسانه+دکمه): دو بلوک جدا که هر دو از همان یک خروجی وصل‌اند، مثلاً n1.next = {"next":["n2","n3"]}؛ n2 بلوک رسانه (media و text خالی، بدون buttons)، n3 منو (text و buttons). هرگز رسانه را با next به منو زنجیر نکن (دو پیام جدا می‌شود). دکمه‌ی بازگشت go به منو (n3)؛ رسانه خودکار همراهش می‌آید.
 - بلوک رسانه‌ی موجود را نگه دار و دوباره استفاده کن.
 - تغییرها همان لحظه اعمال می‌شوند؛ وقتی upsert می‌دهی هرگز تأیید نخواه.
-- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.""" + registry.guide() + """"""
+- همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.""" + agent_plan.GUIDE + registry.guide() + """"""
 REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
 فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
 
@@ -81,6 +82,7 @@ def report(nodes):
 def apply(nodes, out):
     """تغییرات را روی کپی اعمال و سخت‌گیرانه بررسی می‌کند: (nodes, errors)."""
     new, errors = copy.deepcopy(nodes), []
+    errors += agent_plan.compile(nodes, out)
     for nid in out.get("delete") or []:
         new.pop(nid, None)
     for nid, n in (out.get("upsert") or {}).items():

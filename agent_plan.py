@@ -8,6 +8,7 @@ GUIDE = """
  {"op":"page","id":"n3","text":"..","back":"n2"}
  {"op":"form","id":"n4","questions":[["name","نامت؟"]],"done":"ثبت شد {name}","back":"n2"}  (داده را فقط می‌پرسد، ذخیره نمی‌کند)
  {"op":"text","id":"n3","text":"متن تازه"}  {"op":"button","id":"n2","label":"..","to":"n5"}  {"op":"delete","id":"n5"}
+ {"op":"media","id":"n2","kind":"photo","mode":"together"}  (بلوک خالیِ رسانه برای بخش n2؛ kind: photo,video,animation,audio,voice,document,sticker؛ mode: together=هم‌زمان با همان پیام، before=پیام جدا قبل از آن. هر وقت کاربر عکس/ویدئو/فایل خواست همین را بده)
  برای هر چیز دیگر (ذخیره، شرط، مدیر و ...) همان upsert را بده."""
 
 
@@ -67,6 +68,36 @@ def compile(nodes, out):
                     n["buttons"] = [r for r in ([b for b in r if b.get("go") != i] for r in n.get("buttons") or []) if r]
                     nx = {p: ([x for x in v if x != i] if isinstance(v, list) else v) for p, v in (n.get("next") or {}).items()}
                     n["next"] = {p: v for p, v in nx.items() if v and v != i}
+            elif op == "media":
+                kind, target = s.get("kind") or "photo", get(i)
+                if kind not in ("photo", "video", "animation", "audio", "voice", "document", "sticker"):
+                    raise ValueError
+                ids = [j for j in {**nodes, **up} if j != i and j not in drop]
+                def view(j):
+                    return up.get(j) or explicit.get(j) or nodes[j]
+                def flat(v):
+                    return v if isinstance(v, list) else [v]
+                parents = [j for j in ids if any(i in flat(v) for v in (view(j).get("next") or {}).values())]
+                buttons = [j for j in {**nodes, **up} if any(b.get("go") == i for r in view(j).get("buttons") or [] for b in r)]
+                together = s.get("mode") != "before" and target["type"] == "message" and bool(parents)
+                top += 1
+                m = f"n{top}"
+                for j in set(parents) | (set() if together else set(buttons)):
+                    n = get(j)
+                    for p, v in list((n.get("next") or {}).items()):
+                        if i in flat(v):
+                            new = [y for x in flat(v) for y in (([m, i] if together else [m]) if x == i else [x])]
+                            n["next"][p] = new if len(new) > 1 else new[0]
+                    if not together:
+                        for row in n.get("buttons") or []:
+                            for b in row:
+                                if b.get("go") == i:
+                                    b["go"] = m
+                up[m] = _msg(m, "")
+                up[m]["cfg"]["media"] = {"kind": kind, "pick": True}      # کاربر خودش فایل می‌گذارد
+                if not together:
+                    up[m]["next"] = {"next": i}
+                out["media_added"] = True
             else:
                 errors.append(f"قدم {k}: op ناشناخته")
         except (KeyError, TypeError, ValueError, AttributeError):

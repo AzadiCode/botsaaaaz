@@ -17,6 +17,8 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - پیش از ادعای «وصل شد»، مسیر هر دکمه را در CURRENT و upsert دنبال کن. اگر کاربر از خرابی گفت، PROBLEMS را رفع کن و بخش اصلاح‌شده را واقعاً در upsert بفرست.
 - اگر ابهام اساسی است فقط question را پر کن و چیزی نساز.
 - اگر موتور کاری را نمی‌تواند، وانمود نکن: در reply بگو و در gaps ثبت کن. برای نیاز مشابه، همان key موجود در KNOWN_GAPS را بده.
+- تو نمی‌توانی عکس یا فایل بسازی یا آپلود کنی؛ برای درخواست رسانه قدم media را بده تا بلوک خالی ساخته و وصل شود.
+- درخواستِ آخر را دقیقاً و فقط همان انجام بده؛ عذرخواهی و مقدمه ننویس. reply حداکثر دو جمله.
 - برای عیب‌یابی، PROBLEMS و LOGS را بررسی و علت را ساده بگو.
 روش کار تو مثل یک ایجنت حرفه‌ای است:
 - ربات تازه یا تغییر بزرگ، وقتی APPROVED=false: چیزی نساز؛ فقط "plan" بده (متن ساده و شماره‌دار: هدف، منوها و مسیرها، داده‌ها، بخش مدیر، آنچه ممکن نیست).
@@ -94,8 +96,9 @@ def apply(nodes, out):
             continue
         cfg, nxt, rows = dict(n.get("cfg") or {}), n.get("next") or {}, n.get("buttons") or []
         media = cfg.get("media")
-        if media and not (isinstance(media, dict) and media.get("kind") and (media.get("url") or media.get("file_id"))):
+        if media and not (isinstance(media, dict) and media.get("kind") and (media.get("url") or media.get("file_id") or media.get("pick"))):
             cfg.pop("media")                   # رسانه‌ی خیالیِ بدون فایل
+            out["no_file"] = True              # تا به کاربر دروغ «اضافه شد» نگوییم
         bad = set(cfg) - {f[0] for f in spec["fields"]} - {"kb"} | set(nxt) - set(spec["ports"])
         if bad:
             errors.append(f"{nid}: کلید ناشناخته {sorted(bad)}")

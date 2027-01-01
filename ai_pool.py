@@ -131,7 +131,7 @@ def call(model, messages, timeout=90, on_part=None):
             if left < 3:
                 raise AIError("مدل در زمان مقرر پاسخ را کامل نکرد.")
             extra = {"stream": True} if on_part else {}
-            r = requests.post(url + "/chat/completions", timeout=left, stream=bool(on_part),
+            r = requests.post(url + "/chat/completions", timeout=min(left, int(config.env("AI_IDLE_SECONDS", "60"))) if on_part else left, stream=bool(on_part),
                               headers={"Authorization": "Bearer " + key},
                               json={"model": name, "messages": sent, "temperature": 0.2,
                                     "max_tokens": int(config.env("AI_MAX_TOKENS", "8000")), **extra})

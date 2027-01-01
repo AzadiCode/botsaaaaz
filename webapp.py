@@ -492,13 +492,14 @@ def compile_graph(g, base=None):
 def ai_build(nodes, request, tries=3, on_part=None, history=None, approved=True, pid=None, status=None):
     """درخواست کاربر را با هوش مصنوعی به بخش‌های موتور تبدیل می‌کند؛ خروجی: (پاسخ مدل، بخش‌ها، خطاها)."""
     logs = store.db.logs.find({"pid": pid}).sort("t", -1).limit(8) if pid else []
-    info = {"CATALOG": ai_builder.catalog(), "CURRENT": nodes, "APPROVED": bool(approved),
+    slim = {i: {k: v for k, v in n.items() if k != "id" and v not in ({}, [])} for i, n in nodes.items()}
+    info = {"CATALOG": ai_builder.catalog(), "CURRENT": slim, "APPROVED": bool(approved),
             "HISTORY": ["%s: %s" % (h.get("role"), str(h.get("content"))[:400]) for h in (history or [])][-8:],
             "PROBLEMS": validate.check(nodes) if nodes else [],
             "LOGS": [str(x.get("msg"))[:200] for x in logs],
             "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
     messages = [{"role": "system", "content": ai_builder.RULES},
-                {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
+                {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str, separators=(",", ":")) + "\nREQUEST: " + request}]
     return ai_builder.generate(nodes, messages, on_part, status, tries)
 
 
@@ -597,6 +598,14 @@ def _ai_finish(job, out, new, errors):
     msg = str(out.get("question") or out.get("reply") or out.get("plan") or "").strip()[:1500]
     plan = str(out.get("plan") or "").strip()[:1500]
     ideas = [str(x)[:70] for x in (out.get("next") or [])[:3]]
+    no_file = "عکس را من نمی‌توانم بگذارم. از دکمه‌ی بلوک‌ها یک بلوک رسانه اضافه کنید، عکس را بارگذاری کنید و آن را از همان خروجی‌ای وصل کنید که به منو می‌رود."
+    if changed and not errors and new == p.get("nodes"):         # ادعای تغییر، بدون تغییر واقعی
+        return {"changed": False, "next": ideas,
+                "message": no_file if out.get("no_file") else "چیزی در ربات تغییر نکرد. درخواست را دقیق‌تر بنویسید (کدام بخش، چه تغییری)."}
+    if out.get("no_file"):
+        msg = no_file
+    if out.get("media_added"):
+        msg = "بلوک رسانه ساخته و وصل شد. روی آن بزنید و فایل را بارگذاری کنید؛ تا آن موقع ربات فقط متن را می‌فرستد."
     if changed and errors:
         return {"error": "نتوانستم نسخهٔ سالمی بسازم: " + "؛ ".join(errors[:3])[:500], "next": ideas}
     if not changed:

@@ -70,6 +70,10 @@ def check_rule(line, state, gvars):
     return {"=": a == b, "!=": a != b, ">": a > b, "<": a < b, ">=": a >= b, "<=": a <= b}[op]
 
 
+def has_file(media):
+    return bool(media and (media.get("file_id") or media.get("url")))
+
+
 def pick_random(spec):
     """«1-100» عدد تصادفی؛ «سنگ|کاغذ|قیچی» یکی از گزینه‌ها."""
     m = re.fullmatch(r"\s*(-?\d{1,12})\s*(?:-|تا|\.\.)\s*(-?\d{1,12})\s*", spec.translate(DIGITS))
@@ -124,7 +128,12 @@ def step(node, state, gvars, io, stack):
     if t in registry.TRIGGERS:
         return "next"
     if t == "message":
-        io.send(node, render(c.get("text"), state, gvars), keyboard(node, state, gvars))
+        text, kb = render(c.get("text"), state, gvars), keyboard(node, state, gvars)
+        if c.get("media") and not has_file(c["media"]):
+            if not text and not kb:
+                return "next"
+            node = {**node, "cfg": {k: v for k, v in c.items() if k != "media"}}
+        io.send(node, text, kb)
         return "next"
     if t == "ask":
         state["wait"] = {"node": node["id"], "stack": list(stack)}
@@ -303,7 +312,7 @@ def run(nodes, start, state, gvars, io, stack=None):
                     txt = render(cfg.get("text", ""), state, gvars)
                     if txt and str(txt).strip():
                         texts.append(str(txt))
-                    if media is None and cfg.get("media"):
+                    if media is None and has_file(cfg.get("media")):
                         media = cfg.get("media")
                     for ii, row in enumerate(nodes[t].get("buttons") or []):
                         new_row = []

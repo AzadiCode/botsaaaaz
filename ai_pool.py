@@ -1,5 +1,7 @@
 """استخر مدل‌ها (الگوی AIbotsaz): اولویت، جایگزینی خودکار، استراحت مدل خراب، تست و مدیریت ادمین."""
 import json, re, time, threading, logging
+import hashlib
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 import config, db as store
 from tg import esc
@@ -186,125 +188,258 @@ def ask(messages, on_part=None, timeout=90, deadline=None):
     raise last
 
 
+PRESETS = {"Gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+           "Groq": "https://api.groq.com/openai/v1", "OpenRouter": "https://openrouter.ai/api/v1",
+           "OpenAI": "https://api.openai.com/v1"}
+HOME = [B("بازگشت", "models:show")]
+
+
+def mid(m):
+    """شناسه‌ی ثابت دکمه؛ با جابه‌جا شدن ترتیب، دکمه‌ی قدیمی روی مدل دیگری عمل نمی‌کند."""
+    return hashlib.md5(m.encode()).hexdigest()[:10]
+
+
+def split_names(text):
+    return list(dict.fromkeys(x.strip() for x in re.split(r"[,،\n]+", text) if x.strip()))
+
+
+def status(m, s):
+    h = HEALTH.get(m, {})
+    if m in s["off"]:
+        return "○", "خاموش"
+    if h.get("error"):
+        return "✕", f"خطا {h['error']}"
+    return ("●", f"{h.get('sec', 0)}ث") if h.get("ok") else ("●", "تست‌نشده")
+
+
+def host(url):
+    return url.split("//")[-1].split("/")[0]
+
+
 def panel(ctx, note=""):
-    off, rows, lines = settings()["off"], [], []
-    for i, m in enumerate(names()):
-        h = HEALTH.get(m, {})
-        icon = "⏸" if m in off else "🔴" if h.get("error") else "🟢" if h.get("ok") else "⚪️"
-        lines.append(f"{icon} {i + 1}. <code>{esc(m)}</code>\nموفق {h.get('ok', 0)} | خطا {h.get('fail', 0)} | "
-                     f"{h.get('sec', 0)}ث {esc(h.get('error', ''))}")
-        rows.append([B(f"⭐️ اصلی {i + 1}", f"models:p:{i}"), B(("▶️ فعال " if m in off else "⏸ توقف ") + str(i + 1), f"models:x:{i}")])
-    extra = [[B("➕ افزودن سرویس", "models:new"), B("🧪 تست همه", "models:t")]]
-    for i, p in settings()["providers"].items():
-        extra.append([B(f"➕ مدل به سرویس {i}", f"models:m:{i}"), B(f"🗑 حذف سرویس {i} ({p['url'].split('/')[2]})", f"models:d:{i}")])
-    rows = rows[-20:] + extra
-    ctx.say(note + "\n".join(lines or ["مدلی تنظیم نشده."]) + "", rows)
+    s, rows = settings(), []
+    found = names()
+    for m in found:
+        mark, info = status(m, s)
+        star = "★ " if m == s["primary"] else ""
+        rows.append([B(f"{mark} {star}{m.split('@', 1)[-1][-30:]}  ({info})", f"models:v:{mid(m)}")])
+    rows = rows[:30] + [[B("تست همه", "models:t"), B("سرویس‌ها", "models:srv"), B("افزودن", "models:new")], [B("خانه", "h")]]
+    ctx.view(note + ("<b>مدل‌ها</b>\n★ اصلی · ● روشن · ✕ خطادار · ○ خاموش" if found else
+                     "هنوز مدلی نیست؛ «افزودن» را بزنید."), rows)
 
 
-def test(ctx):
-    """هر مدل باید یک ربات کوچک واقعی بسازد که از اعتبارسنج موتور رد شود."""
+def detail(ctx, m, note=""):
+    s, h = settings(), HEALTH.get(m, {})
+    url = provider(m)[0]
+    stored = m in s["added"] or any(m == f"{i}@{x}" for i, p in s["providers"].items() for x in p["models"])
+    k = mid(m)
+    rows = [[B("اصلی شود", f"models:p:{k}"), B("روشن کن" if m in s["off"] else "خاموش کن", f"models:x:{k}")],
+            [B("تست", f"models:one:{k}")] + ([B("حذف مدل", f"models:rm:{k}")] if stored else []), HOME]
+    ctx.view(note + f"<code>{esc(m.split('@', 1)[-1])}</code>\nسرویس: {esc(host(url))}\nوضعیت: {esc(status(m, s)[1])}"
+             f"\nموفق {h.get('ok', 0)} · خطا {h.get('fail', 0)}" + ("" if stored else "\nاز متغیرهای سرور آمده است."), rows)
+
+
+def services(ctx, note=""):
+    rows = [[B(f"{i}. {host(p['url'])}  ({len(p['models'])} مدل)", f"models:sv:{i}")] for i, p in settings()["providers"].items()]
+    ctx.view(note + "<b>سرویس‌ها</b>" + ("" if rows else "\nسرویسی از داخل ربات اضافه نشده."),
+             rows + [[B("سرویس تازه", "models:new")], HOME])
+
+
+def probe(m):
+    """مدل باید یک ربات کوچک بسازد که موتور قبولش کند: (قبول؟, توضیح)."""
     import ai_builder
-    request = "REQUEST: رباتی که با /start نام کاربر را بپرسد و به او سلام کند."
     messages = [{"role": "system", "content": ai_builder.RULES},
-                {"role": "user", "content": json.dumps({"CATALOG": ai_builder.catalog()}, ensure_ascii=False) + request}]
-    for m in names():
-        try:
-            out = call(m, messages, 60)
-            nodes, errors = ai_builder.apply({}, out)
-            kinds = {n["type"] for n in nodes.values()}
-            if errors or "ask" not in kinds:
-                result = "⚠️ پاسخ داد ولی ربات درست نساخت: " + esc("; ".join(errors[:2]) or "بدون دریافت ورودی")
-            else:
-                result = f"✅ قبول ({HEALTH[m]['sec']}ث)"
-        except Exception:
-            result = "❌ خطا: " + esc(HEALTH[m]["error"])
-        ctx.say(f"<code>{esc(m)}</code>\n{result}")
-    panel(ctx, "تست تمام شد.\n")
+                {"role": "user", "content": json.dumps({"CATALOG": ai_builder.catalog(), "APPROVED": True}, ensure_ascii=False)
+                 + "\nREQUEST: رباتی که با /start نام کاربر را بپرسد و به او سلام کند."}]
+    try:
+        nodes, errors = ai_builder.apply({}, call(m, messages, 60))
+        if errors or "ask" not in {n["type"] for n in nodes.values()}:
+            return False, "پاسخ داد ولی ربات درست نساخت"
+        return True, f"{HEALTH[m]['sec']}ث"
+    except Exception as e:
+        return False, explain(e)
+
+
+def test(ctx, models):
+    """هم‌زمان تست می‌کند و نتیجه را روی همان یک پیام نشان می‌دهد."""
+    done = {}
+
+    def show(rows=None):
+        lines = [(("✓" if done[m][0] else "✕") + f" {esc(m.split('@', 1)[-1])}: {esc(done[m][1])}") if m in done
+                 else f"… {esc(m.split('@', 1)[-1])}" for m in models]
+        ctx.view(f"<b>تست مدل‌ها</b> {len(done)}/{len(models)}\n" + "\n".join(lines), rows)
+
+    show()
+    with ThreadPoolExecutor(4) as pool:
+        jobs = {pool.submit(probe, m): m for m in models}
+        for job in as_completed(jobs):
+            done[jobs[job]] = job.result()
+            if len(done) < len(models):
+                show()
+    good = [m for m in models if done[m][0]]
+    best = min(good, key=lambda m: HEALTH[m]["sec"], default=None)
+    rows = [[B("سریع‌ترینِ سالم اصلی شود", f"models:p:{mid(best)}")]] if best and len(models) > 1 else []
+    show(rows + [HOME])
+
+
+def run_test(ctx, models):
+    threading.Thread(target=test, args=(ctx, models), daemon=True).start()
+
+
+def picker(ctx, st, note=""):
+    found, picked = st["found"], st.get("picked", [])
+    rows = [[B(("✓ " if x in picked else "") + x[-40:], f"models:pick:{i}")] for i, x in enumerate(found)]
+    if picked:
+        rows.append([B(f"ذخیره ({len(picked)})", "models:save")])
+    ctx.view(note + "مدل‌ها را انتخاب کنید، یا نام مدل را بنویسید.", rows + [[B("لغو", "models:show")]])
+
+
+def save_models(ctx, st, models):
+    s = settings()
+    i = st.get("add")
+    if i:
+        if i not in s["providers"]:
+            return services(ctx, "سرویس پیدا نشد.\n")
+        s["providers"][i]["models"] = list(dict.fromkeys(s["providers"][i]["models"] + models))[:20]
+    else:
+        i = next((str(n) for n in range(1, 10) if str(n) not in s["providers"] and not config.env(f"AI_{n}_BASE_URL")), None)
+        if not i:
+            return ctx.view("سقف سرویس‌ها پر است.", [HOME])
+        s["providers"][i] = {"url": st["url"], "key": st["key"], "models": models[:20]}
+    put(s)
+    ctx.state(None)
+    ctx.view("ذخیره شد؛ در حال تست…")
+    run_test(ctx, [f"{i}@{m}" for m in models[:20]])
+
+
+def fetch_models(url, key):
+    """(فهرست مدل‌ها, کلید رد شد؟)"""
+    try:
+        r = requests.get(url + "/models", timeout=20, headers={"Authorization": "Bearer " + key})
+        if r.status_code in (401, 403):
+            return [], True
+        r.raise_for_status()
+        return [str(x["id"]).removeprefix("models/") for x in r.json()["data"]][:40], False
+    except Exception:
+        return [], False
 
 
 def callback(ctx, args):
     if ctx.uid not in config.ADMIN_IDS:
         return
-    if args[0] == "t":
-        ctx.say("⏳ تست مدل‌ها…")
-        return threading.Thread(target=test, args=(ctx,), daemon=True).start()
-    if args[0] == "show":
+    act, arg = args[0], args[1] if len(args) > 1 else ""
+    st = ctx.user.get("state") or {}
+    if st.get("s") == "prov" and act not in ("pick", "save"):
+        ctx.state(None)                      # هر دکمه‌ی دیگر یعنی انصراف از افزودن
+    s = settings()
+    if act == "show":
         return panel(ctx)
-    if args[0] == "gaps":
+    if act == "gaps":
         import ai_builder
-        return ctx.say(ai_builder.gaps_text(), [[B("🏠 خانه", "h")]])
-    if args[0] == "m":
-        ctx.state({"s": "prov", "add": args[1]})
-        return ctx.say("نام مدل تازه را بفرستید (چند تا با کاما).")
-    if args[0] == "new":
-        return ctx.say("کدام سرویس؟", [[B(k, f"models:s:{k}") for k in PRESETS], [B("سرویس دیگر", "models:s:other")]])
-    if args[0] == "s":
-        url = PRESETS.get(args[1], "")
+        return ctx.view(ai_builder.gaps_text(), [[B("خانه", "h")]])
+    if act == "t":
+        return run_test(ctx, [m for m in names() if m not in s["off"]]) if order() else panel(ctx)
+    if act == "srv":
+        return services(ctx)
+    if act == "new":
+        return ctx.view("کدام سرویس؟", [[B(k, f"models:s:{k}") for k in PRESETS], [B("سرویس دیگر", "models:s:other")], HOME])
+    if act == "s":
+        url = PRESETS.get(arg, "")
         ctx.state({"s": "prov", "url": url})
-        return ctx.say("کلید API را بفرستید (پیام بلافاصله پاک می‌شود)." if url else
-                       "آدرس پایه (Base URL) سازگار با OpenAI را بفرستید.")
-    if args[0] == "d":
-        s = settings()
-        s["providers"].pop(args[1], None)
-        s["added"] = [x for x in s["added"] if not x.startswith(args[1] + "@")]
-        s["off"] = [x for x in s["off"] if not x.startswith(args[1] + "@")]
+        return ctx.view("کلید API را بفرستید (پیام بلافاصله پاک می‌شود)." if url else
+                        "آدرس پایه (Base URL) سازگار با OpenAI را بفرستید.", [[B("لغو", "models:show")]])
+    if act in ("pick", "save"):
+        if st.get("s") != "prov" or not st.get("found"):
+            return panel(ctx, "این فهرست قدیمی است.\n")
+        if act == "save":
+            return save_models(ctx, st, st["picked"]) if st.get("picked") else picker(ctx, st)
+        x = st["found"][int(arg)]
+        picked = st.get("picked", [])
+        st = {**st, "picked": [y for y in picked if y != x] if x in picked else picked + [x]}
+        ctx.state(st)
+        return picker(ctx, st)
+    if act in ("sv", "m", "key", "del", "delok"):
+        p = s["providers"].get(arg)
+        if not p:
+            return services(ctx, "سرویس پیدا نشد.\n")
+        if act == "sv":
+            return ctx.view(f"<b>{esc(host(p['url']))}</b>\n" + "\n".join(f"<code>{esc(x)}</code>" for x in p["models"]),
+                            [[B("افزودن مدل", f"models:m:{arg}"), B("تغییر کلید", f"models:key:{arg}")],
+                             [B("حذف سرویس", f"models:del:{arg}")], [B("بازگشت", "models:srv")]])
+        if act == "del":
+            return ctx.view(f"سرویس {esc(host(p['url']))} با همه‌ی مدل‌هایش حذف شود؟",
+                            [[B("بله، حذف شود", f"models:delok:{arg}"), B("نه", f"models:sv:{arg}")]])
+        if act == "key":
+            ctx.state({"s": "prov", "rekey": arg, "url": p["url"]})
+            return ctx.view("کلید تازه را بفرستید (پیام بلافاصله پاک می‌شود).", [[B("لغو", "models:show")]])
+        if act == "m":
+            found, _ = fetch_models(p["url"], store.decrypt(p["key"]))
+            st = {"s": "prov", "add": arg, "url": p["url"], "key": p["key"], "picked": [],
+                  "found": [x for x in found if x not in p["models"]]}
+            ctx.state(st)
+            return picker(ctx, st)
+        s["providers"].pop(arg)
+        for k in ("added", "off"):
+            s[k] = [x for x in s[k] if not x.startswith(arg + "@")]
+        if s["primary"].startswith(arg + "@"):
+            s["primary"] = ""
         put(s)
-        return panel(ctx, "حذف شد.\n")
-    s, m = settings(), names()[int(args[1])]
-    if args[0] == "p":
+        return services(ctx, "حذف شد.\n")
+    m = next((x for x in names() if mid(x) == arg), None)
+    if not m:
+        return panel(ctx, "این مدل دیگر وجود ندارد.\n")
+    if act == "v":
+        return detail(ctx, m)
+    if act == "one":
+        return run_test(ctx, [m])
+    if act == "p":
         s["primary"] = m
         s["off"] = [x for x in s["off"] if x != m]
-    else:
+    elif act == "x":
         s["off"] = [x for x in s["off"] if x != m] if m in s["off"] else s["off"] + [m]
+    elif act == "rm":
+        s["added"] = [x for x in s["added"] if x != m]
+        for i, p in s["providers"].items():
+            p["models"] = [x for x in p["models"] if f"{i}@{x}" != m]
+        s["off"] = [x for x in s["off"] if x != m]
+        s["primary"] = "" if s["primary"] == m else s["primary"]
+        put(s)
+        return panel(ctx, "مدل حذف شد.\n")
+    else:
+        return panel(ctx)
     put(s)
-    panel(ctx)
-
-
-PRESETS = {"Gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
-           "Groq": "https://api.groq.com/openai/v1", "OpenRouter": "https://openrouter.ai/api/v1",
-           "OpenAI": "https://api.openai.com/v1"}
+    detail(ctx, m)
 
 
 def wizard(ctx, st, msg):
-    """آدرس ← کلید ← مدل‌ها؛ فقط ادمین."""
+    """آدرس ← کلید ← انتخاب مدل؛ فقط ادمین."""
     if ctx.uid not in config.ADMIN_IDS:
         return ctx.state(None)
     text = (msg.get("text") or "").strip()
-    if st.get("add"):
-        s, new = settings(), [m.strip() for m in re.split(r"[,،\n]+", text) if m.strip()]
-        p = s["providers"].get(st["add"])
-        if p and new:
-            p["models"] = list(dict.fromkeys(p["models"] + new))[:20]
-            put(s)
-        ctx.state(None)
-        return panel(ctx)
+    cancel = [[B("لغو", "models:show")]]
     if not st.get("url"):
         if not re.match(r"https://[^/\s]+", text):
-            return ctx.say("آدرس باید با https:// شروع شود.")
+            return ctx.say("آدرس باید با https:// شروع شود.", cancel)
         ctx.state({**st, "url": text.rstrip("/").removesuffix("/chat/completions")})
-        return ctx.say("حالا کلید API را بفرستید (پیام بلافاصله پاک می‌شود).")
+        return ctx.say("حالا کلید API را بفرستید (پیام بلافاصله پاک می‌شود).", cancel)
     if not st.get("key"):
         ctx.bot.call("deleteMessage", chat_id=ctx.chat, message_id=msg["message_id"])
         if len(text) < 8 or " " in text:
-            return ctx.say("این کلید معتبر به نظر نمی‌رسد؛ دوباره بفرستید.")
-        ctx.state({**st, "key": store.encrypt(text)})
-        try:
-            r = requests.get(st["url"] + "/models", timeout=20, headers={"Authorization": "Bearer " + text})
-            r.raise_for_status()
-            found = [str(x["id"]).removeprefix("models/") for x in r.json()["data"]][:40]
-        except Exception:
-            found = []
-        listing = "\n".join(f"<code>{esc(x)}</code>" for x in found)
-        return ctx.say("نام یک یا چند مدل را با کاما بفرستید." + ("\nمدل‌های این سرویس:\n" + listing if found else
-                       "\n⚠️ فهرست مدل‌ها دریافت نشد؛ اگر آدرس یا کلید اشتباه باشد تست رد می‌شود."))
-    models = [m.strip() for m in re.split(r"[,،\n]+", text) if m.strip()][:10]
+            return ctx.say("این کلید معتبر به نظر نمی‌رسد؛ دوباره بفرستید.", cancel)
+        found, refused = fetch_models(st["url"], text)
+        if refused:
+            return ctx.say("سرویس این کلید را نپذیرفت؛ دوباره بفرستید.", cancel)
+        if st.get("rekey"):
+            s = settings()
+            if st["rekey"] in s["providers"]:
+                s["providers"][st["rekey"]]["key"] = store.encrypt(text)
+                put(s)
+            ctx.state(None)
+            return services(ctx, "کلید عوض شد.\n")
+        st = {**st, "key": store.encrypt(text), "found": found, "picked": []}
+        ctx.state(st)
+        return picker(ctx, st) if found else ctx.say("فهرست مدل‌ها دریافت نشد؛ نام مدل را بنویسید.", cancel)
+    models = split_names(text)[:10]
     if not models:
-        return ctx.say("نام مدل را بفرستید.")
-    s = settings()
-    free = [str(i) for i in range(1, 10) if str(i) not in s["providers"] and not config.env(f"AI_{i}_BASE_URL")]
-    if not free:
-        return ctx.say("سقف سرویس‌ها پر است.")
-    s["providers"][free[0]] = {"url": st["url"], "key": st["key"], "models": models}
-    put(s)
-    ctx.state(None)
-    panel(ctx, f"✅ سرویس {free[0]} ذخیره شد. «تست همه» را بزنید.\n")
+        return ctx.say("نام مدل را بفرستید.", cancel)
+    save_models(ctx, st, list(dict.fromkeys(st.get("picked", []) + models)))

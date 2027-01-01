@@ -1,7 +1,7 @@
 """مغز هوشمند: درخواست فارسی ← تغییر در نمودار موتور. فقط از قابلیت‌های registry استفاده می‌کند."""
 import agent_plan
 import json, re, copy, time, threading, logging
-import config, registry, validate, ai_pool, preview, db as store
+import config, registry, validate, ai_pool, preview, reports, db as store
 from tg import esc
 from ui import B, project
 
@@ -151,29 +151,6 @@ def generate(nodes, messages, on_part=None, status=None, tries=3):
     return out, new, errors
 
 
-def report_gap(ctx, key, need, missing):
-    key = re.sub(r"\W+", "_", str(key).lower())[:40] or "unknown"
-    g = store.db.gaps.find_one({"_id": key})
-    users = sorted(set((g or {}).get("users", [])) | {ctx.uid})
-    rec = {"count": (g or {}).get("count", 0) + 1, "users": users, "need": str(need)[:500],
-           "missing": str(missing)[:500], "at": time.time()}
-    if g:
-        store.db.gaps.update_one({"_id": key}, {"$set": rec})
-    else:
-        store.db.gaps.insert_one({"_id": key, **rec})
-    if not g or rec["count"] in (3, 10, 30):
-        for admin in config.ADMIN_IDS:
-            ctx.bot.call("sendMessage", chat_id=admin, parse_mode="HTML",
-                         text=f"🧩 <b>نیاز موتور</b> <code>{key}</code> (بار {rec['count']})\n"
-                              f"خواسته: {esc(rec['need'])}\nکمبود: {esc(rec['missing'])}")
-
-
-def gaps_text():
-    top = sorted(store.db.gaps.find({}), key=lambda g: -g["count"])[:15]
-    return "\n\n".join(f"<code>{g['_id']}</code> ×{g['count']} ({len(g['users'])} کاربر)\n{esc(g['missing'][:150])}"
-                       for g in top) or "نیاز ثبت‌شده‌ای نیست."
-
-
 def review(request, nodes):
     data = {"CATALOG": catalog(), "GRAPH": nodes, "REQUEST": request}
     try:
@@ -194,7 +171,7 @@ def build(ctx, p, request, approved=False):
     info = {"CATALOG": catalog(), "CURRENT": nodes, "APPROVED": approved, "HISTORY": (p or {}).get("chat", []),
             "PROBLEMS": validate.check(nodes) if nodes else [],
             "LOGS": [str(x.get("msg"))[:200] for x in store.db.logs.find({"pid": p["_id"]})][-8:] if p else [],
-            "KNOWN_GAPS": [g["_id"] for g in store.db.gaps.find({})][:60]}
+            "KNOWN_GAPS": reports.known()}
     def show(answer, rows=None, shown=nodes, pid=p["_id"] if p else None, **kw):
         tree = preview.render(shown, link=preview.linker(ctx, pid), **kw) if shown else ""
         return ctx.view(preview.compose(tree, answer), rows)
@@ -206,6 +183,7 @@ def build(ctx, p, request, approved=False):
     answer = str(out.get("question") or out.get("reply") or "").strip()
     draft = new if changed and not errors else None
     asking = bool(draft) and any(w in answer for w in ("تایید", "تأیید", "طرح"))
+    reports.watch(ctx.uid, p["_id"] if p else None, request, out, errors, getattr(ctx, "bot", None))
     if not approved and (plan or asking):
         # طرح همیشه نمایش داده می‌شود؛ پیش‌نویس همراه آن فقط نقشه است و هنوز ذخیره نمی‌شود
         text = plan or "این نقشه‌ی پیشنهادی است:\n" + answer
@@ -213,10 +191,7 @@ def build(ctx, p, request, approved=False):
         return show("📋 <b>طرح پیشنهادی</b>\n\n" + esc(text[:1800]) + "\n\nتاییدی؟ دکمه‌ی «✅ همین را بساز» را بزنید یا تغییر را بنویسید.",
                     [[B("✅ همین را بساز", "ag:ok"), B("✖️ لغو", "h")]],
                     draft or nodes, p["_id"] if p else None, old=nodes if draft else None, done=True)
-    for g in (out.get("gaps") or [])[:3]:
-        report_gap(ctx, g.get("key"), g.get("need") or request, g.get("missing"))
     if changed and errors:
-        report_gap(ctx, "ai_build_failed", request, "; ".join(errors[:4]))
         return show("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. ایرادها:\n" + esc("\n".join(errors[:3])[:700])
                     + "\nدرخواست را مرحله‌ای بفرستید.")
     answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:1400]
@@ -284,6 +259,7 @@ def submit(ctx, pid, text, approved=False):
             after = build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
         except Exception as e:
             log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
+            reports.failed(e, ctx.uid, text[-500:], ctx.bot)
             ctx.say("❌ " + esc(ai_pool.explain(e)) + " دوباره بفرستید.")
         finally:
             BUSY.discard(ctx.uid)
@@ -318,4 +294,6 @@ def undo(ctx, pid):
     if not p or not p.get("prev"):
         return ctx.say("تغییری برای برگرداندن نیست.")
     store.db.projects.update_one({"_id": pid}, {"$set": {"nodes": p["prev"], "prev": None}})
+    asked = (p.get("chat") or ["", ""])[-2]
+    reports.record("undo", "undo_ai", "تغییر ایجنت برگردانده شد.", ctx.uid, asked, bot=ctx.bot)
     ctx.say("↩️ برگشت.", [[B("📂 پروژه", f"p:{pid}")]])

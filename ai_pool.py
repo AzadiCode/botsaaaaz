@@ -334,9 +334,9 @@ def callback(ctx, args):
     s = settings()
     if act == "show":
         return panel(ctx)
-    if act == "gaps":
-        import ai_builder
-        return ctx.view(ai_builder.gaps_text(), [[B("خانه", "h")]])
+    if act.startswith("gap"):
+        import reports
+        return reports.panel(ctx, act)
     if act == "t":
         return run_test(ctx, [m for m in names() if m not in s["off"]]) if order() else panel(ctx)
     if act == "srv":

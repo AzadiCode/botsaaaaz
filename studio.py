@@ -1,5 +1,5 @@
 """روتر استودیو: خانه، پروژه‌ها، انتشار، نسخه‌ها، داده‌ها و مدیریت."""
-import ai_builder
+import ai_builder, reports
 import ai_pool
 import preview
 import re
@@ -18,7 +18,7 @@ def admin_panel(ctx):
     ctx.view(f"🛡 <b>پنل ادمین</b>\nکاربران: {d.users.count_documents({})}\nپروژه‌ها: {d.projects.count_documents({})}\n"
              f"ربات‌های وصل: {d.bots.count_documents({})}\nصف: {d.queue.count_documents({'status': 'queued'})}\n\n"
              "مسدودکردن: <code>/block آیدی</code> — <code>/unblock آیدی</code>",
-             [[B("🧠 مدیریت مدل‌ها", "models:show")], [B("🧩 کمبودهای موتور", "models:gaps")],
+             [[B("🧠 مدیریت مدل‌ها", "models:show")], [B("🧩 گزارش ارتقا", "models:gaps")],
               [B("🔄 تازه‌سازی", "adm"), B("🏠 خانه", "h")]])
 
 
@@ -241,7 +241,7 @@ def on_message(ctx, msg):
         if ctx.uid in config.ADMIN_IDS and parts[0] == "/models":
             return ai_pool.panel(ctx)
         if ctx.uid in config.ADMIN_IDS and parts[0] == "/gaps":
-            return ctx.say(ai_builder.gaps_text())
+            return reports.panel(ctx)
         if parts[0] in ("/app", "/studio"):
             if not config.BASE_URL.startswith("https://"):
                 return ctx.say("BASE_URL تنظیم نشده است.")

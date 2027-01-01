@@ -250,6 +250,8 @@ def work_one(studio_handler):
     except Exception as e:                      # خرابی یک ربات به بقیه سرایت نمی‌کند
         log.error("job failed:\n%s", re.sub(r"\d{6,12}:[A-Za-z0-9_-]{30,}", "<token>", traceback.format_exc()))
         store.log_event(src, "error", "اجرای ناموفق: " + type(e).__name__)
+        import reports                      # دیرهنگام، تا import حلقوی نشود
+        reports.crash(e, "استودیو" if src == "studio" else "ربات کاربر", uid)
         status = "failed"
     store.db.queue.update_one({"_id": item["_id"]}, {"$set": {"status": status}})
     return True

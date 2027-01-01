@@ -319,4 +319,32 @@ assert not _err and _new["n2"]["cfg"]["kind"] == "number" and _new["n3"]["cfg"][
 assert _new["n4"]["buttons"] == [[{"label": "b", "go": "n2"}]]
 assert ai_builder.apply({}, {"upsert": {"n1": {"type": "ask", "cfg": {"text": "x", "var": "a", "kind": "date"}}}})[1]
 print("ok  یک مرجع واحد برای قالب‌ها؛ اشتباه‌های رایج مدل خودکار درست می‌شود")
+# ── گزارش ارتقا ──
+import reports, threading as _th
+_admins, config.ADMIN_IDS = config.ADMIN_IDS, {1}
+def _wait():
+    for t in _th.enumerate():
+        if t is not _th.current_thread() and t.daemon: t.join(1)
+_b = FakeBot("999999:x"); sent.clear(); store.db.gaps.delete_many({})
+reports.watch(5, None, "پرداخت آنلاین می‌خوام 09123456789", {"gaps": [{"key": "payment", "missing": "درگاه پرداخت"}]}, [], _b); _wait()
+assert [m for _, m, _d in sent] == ["sendDocument"] and reports.known() == ["payment"]
+_doc = reports.document(reports.open_items())
+assert "<phone>" in _doc and "09123456789" not in _doc and "registry.py" in _doc
+reports.watch(5, None, "گروه", {"reply": "این کار را نمی‌توانم انجام دهم."}, [], _b); _wait()
+assert any(g["_id"].startswith("refused_") for g in reports.open_items())
+sent.clear(); reports.failed(ai_pool.AIError("سقف توکن مدل پر شد"), 5, "x", _b); _wait()
+assert any(g["kind"] == "limit" for g in reports.open_items()) and sent[-1][1] == "sendDocument"
+try:
+    {}["x"]
+except KeyError as e:
+    sent.clear(); reports.crash(e, "تست", bot=_b); _wait()
+assert any(g["kind"] == "crash" for g in reports.open_items())
+sent.clear(); reports.failed(ai_pool.requests.Timeout(), 5, "x", _b); _wait()
+assert sent[-1][1] == "sendMessage"
+for g in reports.open_items(): store.db.gaps.update_one({"_id": g["_id"]}, {"$set": {"done": True}})
+assert not reports.open_items()
+sent.clear(); reports.record("gap", "payment", "درگاه", 5, bot=_b); _wait()
+assert "دوباره رخ داد" in reports.document(reports.open_items()) and sent
+config.ADMIN_IDS = _admins
+print("ok  گزارش ارتقا: ثبت، دسته‌بندی، حذف داده‌ی حساس و اطلاع ادمین")
 print("همه‌ی تست‌ها موفق بود")

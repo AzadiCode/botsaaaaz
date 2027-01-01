@@ -736,10 +736,8 @@ def api(uid, action, d):
         now = time.time()
         for k in [k for k, j in AIJOBS.items() if (j["done"] or j.get("cancel")) and now - j.get("end", now) > 600]:
             AIJOBS.pop(k, None)
-        if any(j["uid"] == uid and not j["done"] and not j.get("cancel") for j in AIJOBS.values()):
-            return {"error": "ایجنت هنوز در حال کار است…"}
         for k in [k for k, j in AIJOBS.items() if j["uid"] == uid]:
-            AIJOBS.pop(k, None)
+            AIJOBS.pop(k)["cancel"] = True          # کار لغوشده چیزی ذخیره نمی‌کند
         nodes = copy.deepcopy(p["nodes"])
         chat = [{"role": h["role"], "content": str(h.get("content") or "")[:600]}
                 for h in (d.get("chat") or []) if isinstance(h, dict)

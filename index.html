@@ -561,16 +561,17 @@ AIORIG=snap();AIORIGN=JSON.parse(AIORIG).N||{};
 const bub=aiAgent();AIBUB=bub;bub.classList.add('typing');
 let dv=0,gotDraft=false,lastText='',res=null;
 try{
- const st=await srv('ai',{id:PID,text:q.slice(0,1000),chat:AICH.slice(-8),approved:!!approved},15000);
+ const st=await srv('ai',{id:PID,text:q.slice(0,1000),chat:AICH.slice(-8),approved:!!approved},30000);
  if(AIREQ!=token){if(st.job)srv('aicancel',{job:st.job});return}
  if(st.error)throw{msg:st.error};
  AIJOB=st.job;
- const t0=Date.now();
+ const t0=Date.now();let miss=0;
  while(AIREQ==token){
   if(Date.now()-t0>300000)throw{msg:'ایجنت طولانی جواب نداد؛ دوباره تلاش کنید.'};
   const r=await srv('aijob',{job:AIJOB,dv},12000);
   if(AIREQ!=token)return;
-  if(r.error)throw{msg:r.error};
+  if(r.error){if(/سرور جواب نداد|ارتباط با سرور|خطای سرور 5|نامعتبر/.test(r.error)&&++miss<8){aiSt('اتصال ضعیف است؛ صبر کنید…',0,true);botTag('اتصال ضعیف، صبر کن…');await new Promise(z=>setTimeout(z,1500));continue}srv('aicancel',{job:AIJOB});throw{msg:r.error}}
+  miss=0;
   dv=r.dv??dv;
   const p=(r.reply||r.plan||r.question||'').trim();
   if(p&&p!=lastText){lastText=p;bub.classList.remove('typing');bub.querySelector('.amt').textContent=p;aiEnd()}
@@ -784,7 +785,8 @@ window.addEventListener('online',()=>ping());window.addEventListener('offline',(
 #botbox .go svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;pointer-events:none}
 #botbox .foot{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 1px;color:var(--m);font-size:11px}
 #botbox [data-a=ok]{color:#6fe3c1}
-#bottag{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:11px;white-space:nowrap;pointer-events:none;transition:left .5s,top .5s}
+#bottag{display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:11px;white-space:nowrap;transition:left .5s,top .5s}
+#bottag button{all:unset;cursor:pointer;color:var(--m);padding:4px 6px}
 #bottag::after{content:"";width:4px;height:4px;border-radius:50%;background:#6fe3c1;box-shadow:-7px 0 #6fe3c1,-14px 0 #6fe3c1;animation:dots 1s ease-in-out infinite alternate}
 #bottag::after{margin-right:14px;margin-left:0}
 @keyframes dots{from{opacity:.25}}
@@ -801,15 +803,17 @@ const el=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML
 const bot=el('button','bot','<svg viewBox="0 0 24 24"><path d="M12 7V4M3 12v3M21 12v3"/><circle cx="12" cy="3" r="1"/><rect x="5" y="7" width="14" height="12" rx="4"/><circle class="eye" cx="9.5" cy="12.5" r="1.3"/><circle class="eye" cx="14.5" cy="12.5" r="1.3"/><path d="M10 16h4"/></svg>');
 bot.type='button';bot.setAttribute('aria-label','ایجنت سازنده');
 const box=el('div','botbox','<p hidden></p><div class="row"><input placeholder="چی بسازم یا عوض کنم؟" maxlength="1000" enterkeyhint="send"><button class="go" data-a="send" aria-label="ارسال"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div><div class="foot"><button data-a="chat">گفتگو و برگرداندن</button><button data-a="ok" hidden>همین را بساز</button><button data-a="close">بستن</button></div>');
-const tag=el('div','bottag',''),p=box.querySelector('p'),inp=box.querySelector('input'),ok=box.querySelector('[data-a=ok]');
+const tag=el('div','bottag','<span></span><button type="button" aria-label="توقف">✕</button>'),p=box.querySelector('p'),inp=box.querySelector('input'),ok=box.querySelector('[data-a=ok]');
 box.hidden=tag.hidden=true;
 let ghost=new Set(),work=null,playing=0,said=false;
 let pos=null;try{pos=JSON.parse(localStorage.getItem('botpos'))}catch{}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const spot=(x,y)=>{bot.style.left=clamp(x,8,cv.clientWidth-50)+'px';bot.style.top=clamp(y,8,cv.clientHeight-130)+'px'};
+const spot=(x,y)=>{bot.style.left=clamp(x,8,cv.clientWidth-50)+'px';bot.style.top=clamp(y,8,cv.clientHeight-130)+'px';place()};
+const place=()=>{const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top);
+ if(!tag.hidden){const w=tag.offsetWidth,t=tag.offsetHeight;tag.style.left=clamp(x+21-w/2,6,cv.clientWidth-w-6)+'px';tag.style.top=(y+48+t<cv.clientHeight-75?y+48:y-t-6)+'px'}dock()};
 const dock=()=>{if(box.hidden)return;const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top),w=box.offsetWidth,hh=box.offsetHeight;
  box.style.left=clamp(x<cv.clientWidth/2?x:x+42-w,8,cv.clientWidth-w-8)+'px';box.style.top=(y-hh-8>=8?y-hh-8:y+50)+'px'};
-const home=()=>{pos?spot(pos[0]*cv.clientWidth,pos[1]*cv.clientHeight):spot(cv.clientWidth,cv.clientHeight);dock()};
+const home=()=>{pos?spot(pos[0]*cv.clientWidth,pos[1]*cv.clientHeight):spot(cv.clientWidth,cv.clientHeight)};
 const paint=()=>document.querySelectorAll('.nd').forEach(d=>{d.classList.toggle('ghost',ghost.has(d.dataset.n));d.classList.toggle('work',d.dataset.n===work)});
 const base=draw;draw=function(){base();paint()};
 const covered=()=>TAB!='ed'||['#tg','#ai','#ins'].some(q=>$(q)?.classList.contains('open'))||document.body.classList.contains('lib');
@@ -817,8 +821,7 @@ const sync=()=>{const c=covered();bot.hidden=c;tag.style.visibility=c?'hidden':'
 const mo=new MutationObserver(sync);['#tg','#ai','#ins'].forEach(q=>$(q)&&mo.observe($(q),{attributeFilter:['class']}));mo.observe(document.body,{attributeFilter:['class']});
 const tab=setTab;setTab=function(...a){tab(...a);sync()};
 const show=(t,plan)=>{t=(t||'').split('🔎')[0].trim();p.hidden=!t;p.textContent=t;ok.hidden=!plan;box.hidden=covered();dock()};
-const place=()=>{const x=parseFloat(bot.style.left),y=parseFloat(bot.style.top);tag.style.left=clamp(x+21-tag.offsetWidth/2,6,cv.clientWidth-tag.offsetWidth-6)+'px';tag.style.top=y+48+'px'};
-window.botTag=t=>{tag.textContent=t;tag.hidden=false;place()};
+window.botTag=t=>{tag.firstChild.textContent=t;tag.hidden=false;place()};
 const finish=msg=>{playing++;ghost.clear();work=null;$('#w').classList.remove('walk');bot.classList.remove('busy');tag.hidden=true;home();paint();if(msg)show(msg)};
 window.botDone=(msg,plan)=>{said=true;finish();show(msg,plan)};
 window.botPlay=async(df,old,msg)=>{
@@ -839,17 +842,19 @@ window.botPlay=async(df,old,msg)=>{
 };
 async function send(text,approved){
  if(AIREQ)return;said=false;box.hidden=true;bot.classList.add('busy');botTag('دارم فکر می‌کنم…');
- await aiAsk(text,approved);
+ try{await aiAsk(text,approved)}catch(e){console.error(e);AIREQ=0;AIJOB=null;aiBusy(false);botDone('خطایی پیش آمد؛ دوباره بفرست.')}
  if(!said)botDone($('#aistt')?.textContent||'');
 }
 let grab=null,moved=false;
 bot.addEventListener('pointerdown',e=>{moved=false;if(bot.classList.contains('busy'))return;grab=[e.clientX,e.clientY,parseFloat(bot.style.left),parseFloat(bot.style.top)];bot.setPointerCapture(e.pointerId)});
-bot.onpointermove=e=>{if(!grab)return;const dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;bot.classList.add('drag');spot(grab[2]+dx,grab[3]+dy);dock()};
+bot.onpointermove=e=>{if(!grab)return;const dx=e.clientX-grab[0],dy=e.clientY-grab[1];if(!moved&&Math.hypot(dx,dy)<7)return;moved=true;bot.classList.add('drag');spot(grab[2]+dx,grab[3]+dy)};
 const drop=()=>{if(grab&&moved){pos=[parseFloat(bot.style.left)/cv.clientWidth,parseFloat(bot.style.top)/cv.clientHeight];try{localStorage.setItem('botpos',JSON.stringify(pos))}catch{}}grab=null;bot.classList.remove('drag')};
 bot.addEventListener('pointerup',drop);bot.addEventListener('pointercancel',drop);
+const stop=()=>{aiStop();finish('متوقف شد.')};
+tag.lastChild.onclick=stop;
 bot.onclick=()=>{
  if(moved){moved=false;return}
- if(AIREQ){aiStop();finish('متوقف شد.');return}
+ if(AIREQ){stop();return}
  if(ghost.size||work){finish();fit();return}
  box.hidden=!box.hidden;if(!box.hidden){ok.hidden=!AIPEND;dock();inp.focus()}
 };
@@ -860,6 +865,6 @@ box.onclick=e=>{const a=e.target.dataset.a;
  if(a=='chat'){box.hidden=true;aiOpen()}
 };
 inp.onkeydown=e=>{if(e.key=='Enter')box.querySelector('[data-a=send]').click()};
-addEventListener('resize',home);new ResizeObserver(()=>{if(!playing||!bot.classList.contains('busy'))home()}).observe(cv);
+addEventListener('resize',home);new ResizeObserver(()=>{if(!$('#w').classList.contains('walk'))home()}).observe(cv);
 })();
 </script>

@@ -255,6 +255,34 @@ S(tap(CH, f"undo:{bot['_id']}"))
 assert store.db.projects.find_one({"_id": bot["_id"]})["nodes"]["n2"]["cfg"]["text"] == "کتاب داریم"
 ai_pool.ask, ai_pool.order = orig_ask, orig_order
 print("ok  ساخت و تغییر با ایجنت در چت")
+# همان رفتار مینی‌اپ: متن بدون دستکاری، تاریخچه‌ی گفتگو، ردیف‌های تازه/تغییر، پیشنهادها
+got = []
+_run = webapp._ai_run
+webapp._ai_run = lambda jid, job, nodes, text, chat, approved: (got.append((text, chat)), _run(jid, job, nodes, text, chat, approved))
+ai_pool.order = lambda: ["m"]
+ask_with({"reply": "دکمه اضافه شد.", "next": ["رنگش را آبی کن"],
+          "upsert": {"n2": {"type": "message", "cfg": {"text": "منو", "edit": "yes"}}}})
+say(msg(CH, "منو را ویرایشی کن"))
+assert got[-1][0] == "منو را ویرایشی کن" and got[-1][1][-1]["content"] == got[-1][0] and len(got[-1][1]) > 1
+assert "— <i>تغییر</i>" in texts() and "رنگش را آبی کن" in json.dumps([d for _, _, d in sent], ensure_ascii=False)
+S(tap(CH, "my:0"))                                      # رفتن به صفحه‌ی دیگر گفتگو را نمی‌بندد
+say(tap(CH, "ag:0"))
+assert got[-1][0] == "رنگش را آبی کن"
+_slow = threading.Event()
+ai_pool.ask = lambda *a, **k: (_slow.wait(5), {"reply": "x", "upsert": {"n2": {"type": "message", "cfg": {"text": "نباید"}}}})[1]
+S(msg(CH, "عوض کن"))
+S(tap(CH, "agstop"))
+_slow.set()
+for t in threading.enumerate():
+    if t.daemon:
+        t.join(5)
+assert store.db.projects.find_one({"_id": bot["_id"]})["nodes"]["n2"]["cfg"]["text"] != "نباید"
+S(msg(CH, "/start"))
+sent.clear()
+say(msg(CH, "سلام"))
+assert "استودیوی ربات‌ساز" in texts()
+webapp._ai_run, ai_pool.ask, ai_pool.order = _run, orig_ask, orig_order
+print("ok  ایجنت چت مثل مینی‌اپ: تاریخچه، پیشنهاد، توقف، خروج")
 S(tap(CH, f"run:{bot['_id']}"))
 S(msg(CH, "333333:" + "c" * 35))
 assert store.db.bots.find_one({"pid": bot["_id"]})["live"] == 1 and "t.me/demo_bot?start=test" in json.dumps(sent[-1][2])
@@ -419,4 +447,31 @@ for _name, _price in (("۱۰۰ استارز", 150), ("گیفت NFT", 900), ("د�
     assert _e.paid(_n, _pl, "ch1", _st, {}, _io) and _name in str(_io.saved) and "ch1" in str(_io.saved)
     assert not _e.paid(_n, _pl, "ch1", _st, {}, _io) and len(_io.saved) == 1
 print("ok  پرداخت Stars: فاکتور، ثبت بعد از پرداخت، بدون ثبت دوباره یا جابه‌جایی کالا")
+# ── ویرایش پیام: درخواست گزارش (منو) و دو نمونه‌ی مشابه (بازگشت، صفحه‌ی بعد) ──
+class _Bot:
+    def __init__(s, ok=True): s.calls, s.ok = [], ok
+    def call(s, method, **d):
+        s.calls.append(method)
+        return {"ok": s.ok or method != "editMessageText", "result": {"message_id": 1}}
+
+
+for _label in ("منو", "بازگشت", "صفحه‌ی بعد"):
+    _n, _err = ai_builder.apply({}, {"upsert": {
+        "n1": {"type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}},
+        "n2": {"type": "message", "cfg": {"text": "a"}, "buttons": [[{"label": _label, "go": "n3"}]]},
+        "n3": {"type": "message", "cfg": {"text": "b", "edit": "yes"}, "buttons": [[{"label": "x", "go": "n2"}]]}}})
+    assert not _err and webapp.compile_graph(webapp.decompile(_n), _n) == _n, _err
+    for _ok, _want in ((True, ["editMessageText"]), (False, ["editMessageText", "sendMessage"])):
+        _b = _Bot(_ok)
+        _io = runtime.LiveIO({"pid": "z", "owner": 1, "bot_id": 1}, _b, 5, 5, 1)
+        _io.clicked = 9
+        engine.handle(_n, {"button": ("n2", 0, 0)}, engine.fresh_state(), {}, _io)
+        assert _b.calls == _want, _b.calls
+_new = webapp.compile_graph({"N": {"n1": {"k": "start", "text": "/start", "out": [{"to": "n2"}]},
+                                   "n2": {"k": "msg", "text": "a", "edit": "yes", "out": [{"to": None}]}}})
+assert _new["n2"]["cfg"]["edit"] == "yes"
+_ed = webapp.decompile(_new)
+_ed["N"]["n2"]["edit"] = "no"
+assert "edit" not in webapp.compile_graph(_ed, _new)["n2"]["cfg"]
+print("ok  ویرایش پیام به جای پیام تازه")
 print("همه‌ی تست‌ها موفق بود")

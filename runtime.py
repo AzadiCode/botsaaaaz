@@ -73,6 +73,7 @@ def call_api(method, url, body, headers):
 
 
 class LiveIO:
+    clicked = None                              # شناسه‌ی پیامی که دکمه‌اش زده شده
     def __init__(self, rec, bot, chat, uid, version):
         self.rec, self.bot, self.chat, self.uid, self.version = rec, bot, chat, uid, version
         self.pid = rec["pid"]
@@ -95,6 +96,17 @@ class LiveIO:
             r = self.bot.call("sendMessage", text=text or "…", **data)
         if not r.get("ok"):
             raise engine.FlowError("ارسال پیام: " + str(r.get("description")))
+
+    def edit(self, node, text, kb):
+        """همان پیامِ دکمه‌دارِ کلیک‌شده را ویرایش می‌کند؛ False یعنی پیام تازه فرستاده شود."""
+        mid, self.clicked = self.clicked, None           # فقط یک بار؛ پیام‌های بعدیِ مسیر تازه‌اند
+        if not mid or node["cfg"].get("media") or (kb and "inline_keyboard" not in kb):
+            return False
+        data = {"chat_id": self.chat, "message_id": mid, "text": text or "…", "parse_mode": "HTML"}
+        if kb:
+            data["reply_markup"] = kb
+        r = self.bot.call("editMessageText", **data)
+        return bool(r.get("ok")) or "not modified" in str(r.get("description"))
 
     def send_media(self, media, caption, data):
         """file_id هر ربات مخصوص خودش است؛ فایل یک بار از استودیو منتقل و کش می‌شود."""
@@ -219,6 +231,8 @@ def process_bot(pid, update, job=None):
     gvars = json.loads(gdoc["vars"]) if gdoc else {}
     before = dict(gvars)
     io = LiveIO(rec, bot, chat, uid, ver["no"])
+    if cq:
+        io.clicked = msg.get("message_id")
     if payment:
         charge = payment.get("telegram_payment_charge_id", "")
         # اول رسید ثبت و به مدیر خبر داده می‌شود تا پول هیچ‌وقت بی‌رد نماند

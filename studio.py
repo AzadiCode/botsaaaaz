@@ -1,7 +1,7 @@
 """روتر استودیو: خانه، پروژه‌ها، انتشار، نسخه‌ها، داده‌ها و مدیریت."""
 import reports
 import ai_pool
-import copy, threading
+import copy, threading, re
 import webapp
 import json, time, datetime
 import config, publish, validate, registry
@@ -124,29 +124,45 @@ def logs(ctx, p):
     ctx.view(head(p, "گزارش") + (text or "خطایی ثبت نشده."), [[B("⬅️ اتصال‌ها", f"conn:{p['_id']}")]])
 
 
-# ── ایجنت داخل چت: همان ایجنت مینی‌اپ، فقط با نمایش ساده ──
+# ── ایجنت داخل چت: همان ایجنت مینی‌اپ؛ همان درخواست، تاریخچه، پاسخ، پیشنهادها و برگرداندن ──
+HELLO = "سلام! من ایجنت ربات‌ساز هستم. بگو چه رباتی می‌خواهی یا چه چیزی را عوض کنم؛ خودم می‌سازم و وصل می‌کنم."
+STARTERS = ["یک ربات ثبت‌نام با نام و شماره موبایل بساز", "این ربات را بررسی و اصلاح کن", "چه ربات‌هایی می‌توانم بسازم؟"]
+APPROVE = "طرح بالا را تأیید می‌کنم؛ کامل بساز."
+
+
+def set_agent(ctx, value):
+    ctx.user["agent"] = value
+    store.db.users.update_one({"_id": ctx.uid}, {"$set": {"agent": value}})
+
+
+def idea_rows(ideas):
+    return [[B(x[:60], f"ag:{i}")] for i, x in enumerate(ideas[:4])]
+
+
 def chat_start(ctx, pid=""):
     p = project(ctx, pid) if pid else None
-    ctx.state({"s": "ai", "pid": p["_id"] if p else ""})
-    ctx.say("✨ " + ("چه تغییری می‌خواهید؟" if p else "چه رباتی می‌خواهید؟ ساده بنویسید."),
-            [[B("✖️ لغو", f"p:{p['_id']}" if p else "h")]])
+    pid = p["_id"] if p else ""
+    old = ctx.user.get("agent") or {}
+    history = old.get("history", []) if pid and old.get("pid") == pid else []   # مثل مینی‌اپ: هر ربات گفتگوی خودش
+    set_agent(ctx, {"pid": pid, "history": history, "ideas": STARTERS})
+    ctx.say(HELLO, idea_rows(STARTERS) + [[B("✖️ خروج", f"p:{pid}" if pid else "h")]])
 
 
-def chat_busy(uid):
-    return any(j["uid"] == uid and j.get("chat") and not j["done"] for j in list(webapp.AIJOBS.values()))
+def chat_job(uid):
+    return next((j for j in list(webapp.AIJOBS.values())
+                 if j["uid"] == uid and j.get("chat") and not j["done"] and not j.get("cancel")), None)
 
 
-def chat_build(ctx, st, text):
+def chat_build(ctx, text):
+    ag = ctx.user.get("agent") or {"pid": "", "history": []}
     if not ai_pool.order():
         return ctx.say("هوش مصنوعی هنوز تنظیم نشده است.")
+    text = text[:6000]
     if not text:
-        return ctx.say("درخواست را به‌صورت متن بنویسید.")
-    if chat_busy(ctx.uid):
-        return ctx.say("درخواست قبلی هنوز در حال ساخت است…")
-    p = project(ctx, st["pid"]) if st.get("pid") else None
-    if st.get("pid") and not p:
-        ctx.state(None)
-        return home(ctx)
+        return ctx.say("پیام را بنویسید.")
+    if chat_job(ctx.uid):
+        return ctx.say("ایجنت هنوز در حال کار است.", [[B("⏹ توقف", "agstop")]])
+    p = project(ctx, ag["pid"]) if ag.get("pid") else None
     fresh = not p
     if fresh:
         if store.db.projects.count_documents({"owner": ctx.uid}) >= config.MAX_PROJECTS:
@@ -157,54 +173,102 @@ def chat_build(ctx, st, text):
         p = {"_id": store.new_id(), "owner": ctx.uid, "name": "ربات من", "about": "", "nodes": nodes,
              "seq": 2, "updated": time.time()}
         store.db.projects.insert_one(dict(p))
-    request = (st["asked"] + "\nپاسخ کاربر: " + text if st.get("asked") else text)[-6000:]
+    history = (ag.get("history", []) + [{"role": "user", "content": text[:500]}])[-8:]
     nodes = copy.deepcopy(p["nodes"])
+    jid = store.new_id()
     job = {"uid": ctx.uid, "pid": p["_id"], "text": "", "v": 0, "dv": 0, "draft": None, "done": False,
            "result": None, "at": time.time(), "chat": True, "start": copy.deepcopy(nodes)}
-    webapp.AIJOBS[store.new_id()] = job
-    ctx.say("⏳ در حال ساخت…")
-    threading.Thread(target=chat_work, args=(ctx, job, p, fresh, nodes, request, st.get("history") or []),
-                     daemon=True).start()
+    webapp.AIJOBS[jid] = job
+    set_agent(ctx, {"pid": "" if fresh else p["_id"], "history": history, "job": jid})
+    ctx.say("ایجنت در حال فکر کردن…", [[B("⏹ توقف", "agstop")]])
+    threading.Thread(target=chat_work, args=(ctx, jid, job, p, fresh, nodes, text, history),
+                     name="chat_work", daemon=True).start()
 
 
-def chat_work(ctx, job, p, fresh, nodes, request, history):
+def diff_rows(old, new):
+    """ردیف‌های «تازه/تغییر» به ترتیب مسیر ربات، مثل پنل ایجنت مینی‌اپ."""
+    order, todo = [], [i for i, n in new.items() if n["type"] in registry.TRIGGERS]
+    while todo:
+        i = todo.pop(0)
+        if i in new and i not in order:
+            order.append(i)
+            n = new[i]
+            todo += [t for v in n.get("next", {}).values() for t in (v if isinstance(v, list) else [v])]
+            todo += [b.get("go") for r in n.get("buttons", []) for b in r]
+    order += [i for i in new if i not in order]
+    same = lambda n: {k: v for k, v in n.items() if k != "grp"}
+    items = [(i, "تازه") for i in order if i not in old]
+    items += [(i, "تغییر") for i in order if i in old and same(old[i]) != same(new[i])]
+    lines = []
+    for i, tag in items[:14]:
+        label = re.sub(r"</?[a-z][^<>]*>", "", str(webapp.shown(new[i]) or registry.title(new[i])))
+        lines.append(f"• {esc(' '.join(label.split())[:42])} — <i>{tag}</i>")
+    if len(items) > 14:
+        lines.append(f"و {len(items) - 14} بلوک دیگر")
+    return "\n".join(lines)
+
+
+def chat_work(ctx, jid, job, p, fresh, nodes, text, history):
     pid = p["_id"]
-    run = threading.Thread(target=webapp._ai_run, args=("", job, nodes, request, history, True), daemon=True)
+    run = threading.Thread(target=webapp._ai_run, args=(jid, job, nodes, text, history, True), daemon=True)
     run.start()
     shown = ""
-    while run.is_alive():
-        run.join(2)
-        status = job.get("status") or "⏳ در حال ساخت…"
-        if job["draft"]:
-            status += f"\n{len(job['draft']['N'])} بلوک"
-        if run.is_alive() and status != shown and (job.get("status") or job["draft"]):
-            shown = status
-            ctx.view(esc(status))
-    res = job["result"] or {"error": "ساخت ناتمام ماند. دوباره بفرستید."}
+    while run.is_alive() and not job.get("cancel"):
+        run.join(1.5)
+        raw = job["text"]
+        live = next((x for x in (webapp._partial(raw, k) for k in ("reply", "plan", "question")) if x.strip()), "")
+        view = "\n\n".join(x for x in (live, job.get("status") or ("دارم نقشه را می‌کشم…" if job["draft"] else "")) if x)
+        if run.is_alive() and view and view != shown and not job.get("cancel"):
+            shown = view
+            ctx.view(esc(view), [[B("⏹ توقف", "agstop")]])
+    res = {"error": "متوقف شد."} if job.get("cancel") else job["result"] or {"error": "پاسخ نامعتبر بود."}
     changed = bool(res.get("changed"))
     if fresh and not changed:                    # چیزی ساخته نشد؛ ربات خالی در فهرست نماند
         store.db.projects.delete_one({"_id": pid, "owner": ctx.uid})
-    keep = "" if fresh and not changed else pid
-    if res.get("error"):
-        ctx.state({"s": "ai", "pid": keep})
-        return ctx.view("❌ " + esc(res["error"][:800]), [[B("🤖 ربات‌های من", "my:0")]])
-    message = res.get("message", "")[:1500]
-    history = (history + [{"role": "user", "content": request[:600]},
-                          {"role": "assistant", "content": message[:600]}])[-4:]
-    if not changed:                              # سؤال یا توضیح ایجنت؛ پاسخ کاربر ادامه‌ی همین درخواست است
-        plan = res.get("plan", "")
-        if plan and plan != message:
-            message += "\n\n" + plan
-        ctx.state({"s": "ai", "pid": keep, "asked": request[-2500:], "history": history})
-        return ctx.view(esc(message), [[B("✖️ لغو", f"p:{keep}" if keep else "h")]])
-    if fresh and res.get("name"):
+        pid = ""
+    if fresh and changed and res.get("name"):
         store.db.projects.update_one({"_id": pid}, {"$set": {"name": res["name"]}})
-    ctx.state({"s": "ai", "pid": pid, "history": history})
-    p = project(ctx, pid)
-    rows = [[B("🔌 اتصال و تست", f"run:{pid}")]] + app_button("🛠 ادامه در ادیتور پیشرفته", f"?ai={pid}")
-    rows.append([B("🤖 ربات‌های من", "my:0")] + ([] if fresh else [B("↩️ برگرداندن", f"undo:{pid}")]))
-    ctx.view(f"✅ <b>{esc(p['name'])}</b> {'ساخته' if fresh else 'به‌روز'} شد\n\n{esc(message)}"
-             "\n\nبرای تغییر بیشتر همین‌جا بنویسید.", rows)
+    ideas = res.get("next") or []
+    message = res.get("message", "").split("🔎")[0].replace("⚠️", "").strip()[:1500] or "انجام شد."
+    plan = res.get("plan", "")
+    if job.get("cancel"):
+        said = None
+    elif res.get("error"):
+        said = "خطا: " + res["error"]
+    else:
+        said = message if changed else message + ("\n" + plan if plan else "")
+    if said:
+        history = (history + [{"role": "assistant", "content": said[:1200]}])[-8:]
+    current = (store.db.users.find_one({"_id": ctx.uid}) or {}).get("agent") or {}
+    if current.get("job") == jid:                # اگر کاربر گفتگو را عوض نکرده باشد
+        set_agent(ctx, {"pid": pid, "history": history, "ideas": ideas})
+    menu = [[B("🤖 ربات‌های من", "my:0")]]
+    if res.get("error"):
+        return ctx.view(esc(res["error"][:800]), idea_rows(ideas) + menu)
+    if not changed:
+        rows = []
+        if plan:
+            if plan != message:
+                message += "\n\n" + plan
+            rows.append([B("همین را بساز", "ag:ok"), B("لغو", "ag:no")])
+        return ctx.view(esc(message), rows + idea_rows(ideas) + menu)
+    new = project(ctx, pid)["nodes"]
+    rows = [[B("↩️ برگرداندن", f"undo:{pid}")], [B("🔌 اتصال و تست", f"run:{pid}")]]
+    rows += app_button("🛠 ادامه در ادیتور پیشرفته", f"?ai={pid}") + idea_rows(ideas) + menu
+    ctx.view(esc(message) + "\n\n" + diff_rows(nodes, new), rows)
+
+
+def chat_action(ctx, choice):
+    ag = ctx.user.get("agent") or {}
+    if choice == "no":
+        set_agent(ctx, {**ag, "history": ag.get("history", []) + [{"role": "assistant", "content": "کاربر طرح را لغو کرد."}]})
+        return ctx.view("لغو شد.")
+    ideas = ag.get("ideas") or []
+    if choice == "ok" and ag:
+        return chat_build(ctx, APPROVE)
+    if choice.isdigit() and int(choice) < len(ideas):
+        return chat_build(ctx, ideas[int(choice)])
+    ctx.say("این دکمه قدیمی است؛ درخواست را بنویسید.")
 
 
 def go_live(ctx, p):
@@ -252,7 +316,15 @@ def on_callback(ctx, data):
         return ai_pool.callback(ctx, a)
     if cmd == "ai":
         return chat_start(ctx, a[0] if a else "")
+    if cmd == "ag":
+        return chat_action(ctx, a[0])
+    if cmd == "agstop":
+        job = chat_job(ctx.uid)
+        if job:
+            job["cancel"] = True
+        return
     if cmd == "h":
+        set_agent(ctx, None)
         return home(ctx)
     if cmd == "help":
         return ctx.view(HELP, [[B("🏠 خانه", "h")]])
@@ -274,6 +346,9 @@ def on_callback(ctx, data):
         return simple[cmd](ctx, p)
     if cmd == "undo":
         r = webapp.api(ctx.uid, "aiundo", {"id": pid})
+        ag = ctx.user.get("agent")
+        if ag and not r.get("error"):
+            set_agent(ctx, {**ag, "history": (ag.get("history", []) + [{"role": "assistant", "content": r["message"]}])[-8:]})
         return ctx.view(esc(r.get("error") or r["message"]), [[B("⬅️ ربات", f"p:{pid}")]])
     if cmd == "ren":
         return ctx.prompt({"s": "rename_p", "pid": pid}, "نام تازه‌ی پروژه:", f"p:{pid}")
@@ -357,13 +432,12 @@ def on_message(ctx, msg):
             return ctx.say("📱 استودیوی تصویری — با دکمهٔ پایین در همین چت باز می‌شود (چت دیده می‌ماند).",
                            [[{"text": "📱 باز کردن مینی‌اپ", "web_app": {"url": config.BASE_URL + "/app"}}]])
         ctx.state(None)
+        set_agent(ctx, None)
         return home(ctx)
-    if not st:
-        return home(ctx)
+    if not st:                                   # گفتگوی باز با ایجنت
+        return chat_build(ctx, text) if ctx.user.get("agent") else home(ctx)
     if st["s"] == "prov":
         return ai_pool.wizard(ctx, st, msg)
-    if st["s"] == "ai":
-        return chat_build(ctx, st, text)
     p = project(ctx, st["pid"])
     if not p:
         ctx.state(None)

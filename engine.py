@@ -133,7 +133,8 @@ def step(node, state, gvars, io, stack):
             if not text and not kb:
                 return "next"
             node = {**node, "cfg": {k: v for k, v in c.items() if k != "media"}}
-        io.send(node, text, kb)
+        if not (c.get("edit") == "yes" and io.edit(node, text, kb)):
+            io.send(node, text, kb)
         return "next"
     if t == "pay":
         amount = number(re.sub(r"<[^>]+>", "", render(c.get("amount"), state, gvars)).strip())

@@ -122,6 +122,7 @@ def decompile(nodes):
             n["out"] = [po("next")]
         elif t == "message":
             n["kb"] = c.get("kb", "inline")
+            n["edit"] = c.get("edit", "no")
             if c.get("media"):
                 n["media"] = c.get("media")
             if c.get("media") and not b.get("buttons"):
@@ -309,6 +310,11 @@ def from_base(n, b, N):
         cfg["amount"] = str(n.get("amount") or "").strip()[:40]
     if t == "join" and "target" in n:
         cfg["target"] = str(n.get("target") or "").strip()[:200]
+    if t == "message" and "edit" in n:
+        if n["edit"] == "yes":
+            cfg["edit"] = "yes"
+        elif cfg.get("edit") == "yes":
+            cfg.pop("edit")
     if t == "message" and "media" in n:
         m = n.get("media")
         if isinstance(m, dict) and m.get("kind"):
@@ -481,6 +487,8 @@ def compile_node(n, nid, N):
         t, cfg, nxt = "join", cfg, {"next": pack(to(0))}
     else:
         t, cfg = "notify", {"text": esc(text)}
+    if t == "message" and n.get("edit") == "yes":
+        cfg["edit"] = "yes"
     return {"id": nid, "type": t, "cfg": cfg, "next": {a: b for a, b in nxt.items() if b}, "buttons": buttons}
 
 

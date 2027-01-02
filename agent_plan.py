@@ -9,11 +9,52 @@ GUIDE = """
  {"op":"form","id":"n4","questions":[["name","نامت؟"]],"done":"ثبت شد {name}","back":"n2"}  (داده را فقط می‌پرسد، ذخیره نمی‌کند)
  {"op":"text","id":"n3","text":"متن تازه"}  {"op":"button","id":"n2","label":"..","to":"n5"}  {"op":"delete","id":"n5"}
  {"op":"media","id":"n2","kind":"photo","mode":"together"}  (بلوک خالیِ رسانه برای بخش n2؛ kind: photo,video,animation,audio,voice,document,sticker؛ mode: together=هم‌زمان با همان پیام، before=پیام جدا قبل از آن. هر وقت کاربر عکس/ویدئو/فایل خواست همین را بده)
+ {"op":"shop","id":"n2","title":"خوش‌آمد","products":[["نام","قیمت"]],"pay":"شماره کارت/کیف پول (از کاربر بپرس)"}  (هر ربات فروشگاهی: محصولات، ثبت سفارش با کد تراکنش، خبر به مدیر، پیگیری، پشتیبانی را کامل می‌سازد؛ id منوی اصلی است)
  برای هر چیز دیگر (ذخیره، شرط، مدیر و ...) همان upsert را بده."""
 
 
 def _msg(nid, text, rows=()):
     return {"id": nid, "type": "message", "cfg": {"text": text}, "next": {}, "buttons": list(rows)}
+
+
+def _shop(s, top):
+    """فروشگاه کامل از بلوک‌های موجود موتور: (بلوک‌ها، آخرین شماره)."""
+    up, home = {}, s["id"]
+    def new():
+        nonlocal top
+        top += 1
+        return f"n{top}"
+    def add(i, kind, cfg, nxt=None, rows=()):
+        up[i] = {"id": i, "type": kind, "cfg": cfg, "next": {"next": nxt} if nxt else {}, "buttons": list(rows)}
+        return i
+    def btn(label, go):
+        return [{"label": label, "go": go}]
+    back = [btn("🔙 بازگشت", home)]
+    shop, pay, qty, account, code, save, tell, done, track, shown, help_, sent, thanks = (new() for _ in range(13))
+    rows = []
+    for name, price in s["products"][:30]:
+        pick, cost = new(), new()
+        add(pick, "set", {"var": "item", "op": "set", "value": str(name)}, cost)
+        add(cost, "set", {"var": "price", "op": "set", "value": str(price)}, pay)
+        rows.append(btn(f"{name} — {price}", pick))
+    if not rows:
+        raise ValueError
+    add(home, "message", {"text": s["title"]}, rows=[btn("🛍 محصولات", shop), btn("📦 پیگیری سفارش", track),
+                                                    btn("💬 پشتیبانی", help_)])
+    add(shop, "message", {"text": "محصول را انتخاب کنید:"}, rows=rows + back)
+    add(pay, "message", {"text": "🧾 {item}\nقیمت واحد: {price}\n\n" + str(s["pay"])}, qty)
+    add(qty, "ask", {"text": "تعداد را بفرستید:", "var": "qty", "kind": "number"}, account)
+    add(account, "ask", {"text": "آیدی گیرنده را بفرستید (مثلاً @username):", "var": "target"}, code)
+    add(code, "ask", {"text": "بعد از واریز، کد پیگیری تراکنش را بفرستید:", "var": "trx"}, save)
+    add(save, "save", {"coll": "orders", "fields": "محصول={item}\nتعداد={qty}\nگیرنده={target}\nتراکنش={trx}"}, tell)
+    add(tell, "notify", {"text": "🛒 سفارش تازه\n{item} × {qty} (واحد {price})\nگیرنده: {target}\nتراکنش: {trx}\nکاربر: {user_id}"}, done)
+    add(done, "message", {"text": "✅ سفارش ثبت شد و پس از بررسی تراکنش انجام می‌شود."}, rows=back)
+    add(track, "load", {"coll": "orders", "var": "orders"}, shown)
+    add(shown, "message", {"text": "📦 سفارش‌های شما:\n{orders}"}, rows=back)
+    add(help_, "ask", {"text": "پیامتان را بنویسید:", "var": "msg"}, sent)
+    add(sent, "notify", {"text": "💬 پشتیبانی از {user_id} {first_name}:\n{msg}"}, thanks)
+    add(thanks, "message", {"text": "پیام شما ارسال شد."}, rows=back)
+    return up, top
 
 
 def compile(nodes, out):
@@ -38,6 +79,9 @@ def compile(nodes, out):
             if op == "command":
                 up[i] = {"id": i, "type": "command", "cfg": {"command": s["command"].lstrip("/")},
                          "next": {"next": s["to"]}, "buttons": []}
+            elif op == "shop":
+                made, top = _shop(s, top)
+                up.update(made)
             elif op == "menu":
                 up[i] = _msg(i, s["text"], [[{"label": a, "go": b}] for a, b in s["items"]])
             elif op == "page":

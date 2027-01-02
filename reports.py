@@ -169,20 +169,16 @@ def _notify(key, bot=None):
 
 def requests_text(items):
     """متن کامل درخواست‌های کاربران (بدون خلاصه‌سازی)."""
-    out = []
-    for g in items:
-        for i, sample in enumerate(g.get("samples", []), 1):
-            out += [f"===== {g['_id']} — درخواست {i} =====", sample, ""]
-    return "\n".join(out)
+    return "\n\n".join(dict.fromkeys(g["samples"][-1] for g in items if g.get("samples")))
 
 
 def send_files(bot, chat, items, name, caption):
     full = requests_text(items)
     if full:
         bot.call("sendDocument", chat_id=chat, parse_mode="HTML", caption=caption[:900],
-                 files={"document": (f"request-{name}.txt", full.encode(), "text/plain")})
+                 files={"document": (f"request-{name}.md", full.encode(), "text/markdown")})
     bot.call("sendDocument", chat_id=chat, parse_mode="HTML",
-             caption="🛠 پرامپت ارتقا؛ همراه فایل بالا و فایل‌های پروژه بدهید." if full else caption[:900],
+             caption="🛠 فقط همین فایل را همراه فایل‌های پروژه بدهید." if full else caption[:900],
              files={"document": (f"upgrade-{name}.md", document(items).encode(), "text/markdown")})
 
 
@@ -191,7 +187,7 @@ def document(items):
     out = ["# درخواست ارتقای Azadi Native Bot Studio",
            "",
            "## دستور کار برای هوش مصنوعی",
-           "- اول `00-AI-READ-THIS-FIRST.md` و بعد متن کامل درخواست‌ها (فایل `request-…txt`) را بخوان.",
+           "- اول `00-AI-READ-THIS-FIRST.md` و بعد متن کامل درخواست (پایین هر مورد) را بخوان.",
            "- هر درخواست را بند به بند با توان فعلی موتور و ایجنت مقایسه کن؛ فهرست زیر حداقل است، نه کل کار.",
            "- فقط همان مورد را وصله نکن: ریشه و دسته‌ی ضعف را ارتقا بده تا درخواست‌های مشابه هم درست ساخته شوند.",
            "- تا جای ممکن با کد و موتور؛ ایجنت سنگین و کند نشود (پرامپت بلند و درخواست اضافه به مدل نه).",
@@ -218,10 +214,9 @@ def document(items):
                 if m["upgrade"]:
                     fixes.setdefault(m["class"] or "سایر", []).append(m["upgrade"])
             out += ["", "### ارتقای کلی (برای همه‌ی درخواست‌های مشابه)"]
-            out += [f"- **{c}**: " + " ".join(dict.fromkeys(v)) for c, v in fixes.items()]
-        parts = [p for sample in g.get("samples", [])[-1:] for p in items_of(sample)]
-        if len(parts) > 1:
-            out += ["", "### بندهای آخرین درخواست (تک‌تک تأیید شود)"] + [f"- [ ] {p}" for p in parts]
+            out += [f"- **{c}**: " + "؛ ".join(dict.fromkeys(v)) for c, v in fixes.items()]
+        if g.get("samples"):
+            out += ["", "### متن کامل درخواست کاربر", "````text", g["samples"][-1], "````"]
     return "\n".join(out) + "\n"
 
 

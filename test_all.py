@@ -359,4 +359,13 @@ sent.clear(); reports.record("gap", "payment", "درگاه", 5, bot=_b); _wait()
 assert "دوباره رخ داد" in reports.document(reports.open_items()) and sent
 config.ADMIN_IDS = _admins
 print("ok  گزارش ارتقا: ثبت، دسته‌بندی، حذف داده‌ی حساس و اطلاع ادمین")
+# ── قدم فروشگاه: درخواست گزارش و دو نمونه‌ی مشابه ──
+for _title, _items in (("STARLUX", [["۱۰۰ استارز", "۲۰۰ هزار"], ["گیفت NFT", "۱ میلیون"]]),
+                       ("فروشگاه کتاب", [["رمان", "۹۰ هزار"]]), ("کافه", [["قهوه", "۸۰ هزار"]])):
+    _new, _err = ai_builder.apply({}, {"steps": [
+        {"op": "command", "id": "n1", "command": "start", "to": "n2"},
+        {"op": "shop", "id": "n2", "title": _title, "products": _items, "pay": "کارت: …"}]})
+    assert not _err and {"save", "notify", "load"} <= {n["type"] for n in _new.values()}, _err
+assert reports.requests_text([{"samples": ["متن من"]}]) == "متن من"
+print("ok  فروشگاه کامل با یک قدم؛ فایل درخواست فقط متن کاربر است")
 print("همه‌ی تست‌ها موفق بود")

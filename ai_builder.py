@@ -183,7 +183,7 @@ def build(ctx, p, request, approved=False):
     answer = str(out.get("question") or out.get("reply") or "").strip()
     draft = new if changed and not errors else None
     asking = bool(draft) and any(w in answer for w in ("تایید", "تأیید", "طرح"))
-    reports.watch(ctx.uid, p["_id"] if p else None, request, out, errors, getattr(ctx, "bot", None))
+    reports.watch(ctx.uid, p["_id"] if p else None, request, out, errors, getattr(ctx, "bot", None), new if not errors else nodes)
     if not approved and (plan or asking):
         # طرح همیشه نمایش داده می‌شود؛ پیش‌نویس همراه آن فقط نقشه است و هنوز ذخیره نمی‌شود
         text = plan or "این نقشه‌ی پیشنهادی است:\n" + answer
@@ -206,7 +206,7 @@ def build(ctx, p, request, approved=False):
         p = {"_id": store.new_id(), "owner": ctx.uid, "name": str(out.get("name") or "ربات من")[:40],
              "about": "", "nodes": {}, "seq": 0, "updated": time.time()}
         store.db.projects.insert_one(dict(p))
-    change = {"chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
+    change = {"asked_last": request, "chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
     if changed:
         change.update(prev=nodes, nodes=new, seq=max([p["seq"]] + [int(x[1:]) for x in new]))
     store.db.projects.update_one({"_id": p["_id"]}, {"$set": change})
@@ -259,7 +259,7 @@ def submit(ctx, pid, text, approved=False):
             after = build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
         except Exception as e:
             log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
-            reports.failed(e, ctx.uid, text[-500:], ctx.bot)
+            reports.failed(e, ctx.uid, text, ctx.bot)
             ctx.say("❌ " + esc(ai_pool.explain(e)) + " دوباره بفرستید.")
         finally:
             BUSY.discard(ctx.uid)
@@ -294,6 +294,6 @@ def undo(ctx, pid):
     if not p or not p.get("prev"):
         return ctx.say("تغییری برای برگرداندن نیست.")
     store.db.projects.update_one({"_id": pid}, {"$set": {"nodes": p["prev"], "prev": None}})
-    asked = (p.get("chat") or ["", ""])[-2]
+    asked = p.get("asked_last") or (p.get("chat") or ["", ""])[-2]
     reports.record("undo", "undo_ai", "تغییر ایجنت برگردانده شد.", ctx.uid, asked, bot=ctx.bot)
     ctx.say("↩️ برگشت.", [[B("📂 پروژه", f"p:{pid}")]])

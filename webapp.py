@@ -678,7 +678,7 @@ def _ai_run(jid, job, nodes, text, chat, approved):
         out, new, errors = ai_build(nodes, text, on_part=on_part, history=chat, approved=approved, pid=job["pid"],
                                     status=lambda s: job.update(status=s))
         if not job.get("cancel"):
-            reports.watch(job["uid"], job["pid"], text, out, errors)
+            reports.watch(job["uid"], job["pid"], text, out, errors, graph=new if not errors else nodes)
         res = {"error": "لغو شد."} if job.get("cancel") else _ai_finish(job, out, new, errors)
     except Exception as e:
         if not job.get("cancel"):
@@ -686,7 +686,7 @@ def _ai_run(jid, job, nodes, text, chat, approved):
         res = {"error": ai_pool.explain(e) + " دوباره تلاش کنید."}
     if res.get("changed"):                      # حافظه‌ی کوتاه پروژه (بدون درخواست اضافه به مدل)
         p = store.db.projects.find_one({"_id": job["pid"]}) or {}
-        store.db.projects.update_one({"_id": job["pid"]}, {"$set": {"memo": (p.get("memo", []) + [text[:120]])[-6:]}})
+        store.db.projects.update_one({"_id": job["pid"]}, {"$set": {"asked_last": text, "memo": (p.get("memo", []) + [text[:120]])[-6:]}})
     res["took"] = ai_pool.trace_text(time.time() - job["at"])
     job["result"], job["done"], job["end"] = res, True, time.time()
 
@@ -769,7 +769,7 @@ def api(uid, action, d):
             "seq": max(int(x[1:]) for x in nodes), "updated": time.time(), "ai_prev": None}})
         return {"ok": True}
     if action == "ai":
-        text = str(d.get("text") or "").strip()[:2000]
+        text = str(d.get("text") or "").strip()[:6000]
         if not text:
             return {"error": "پیام را بنویسید."}
         if not ai_pool.order():
@@ -802,7 +802,7 @@ def api(uid, action, d):
         store.db.projects.update_one({"_id": p["_id"], "owner": uid}, {"$set": {
             "nodes": nodes, "ui": ui, "ui_nodes": uin, "base": prev.get("base"),
             "seq": prev.get("seq", 0), "updated": time.time(), "ai_prev": None}})
-        reports.record("undo", "undo_ai", "تغییر ایجنت برگردانده شد.", uid, (p.get("memo") or [""])[-1])
+        reports.record("undo", "undo_ai", "تغییر ایجنت برگردانده شد.", uid, p.get("asked_last") or "")
         return {"ok": True, "graph": g, "message": "به حالت قبل برگشت."}
     if action == "token":
         ok, msg = publish.connect(p, str(d.get("token", "")))

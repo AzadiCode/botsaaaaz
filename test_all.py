@@ -326,10 +326,22 @@ def _wait():
     for t in _th.enumerate():
         if t is not _th.current_thread() and t.daemon: t.join(1)
 _b = FakeBot("999999:x"); sent.clear(); store.db.gaps.delete_many({})
-reports.watch(5, None, "پرداخت آنلاین می‌خوام 09123456789", {"gaps": [{"key": "payment", "missing": "درگاه پرداخت"}]}, [], _b); _wait()
-assert [m for _, m, _d in sent] == ["sendDocument"] and reports.known() == ["payment"]
-_doc = reports.document(reports.open_items())
-assert "<phone>" in _doc and "09123456789" not in _doc and "registry.py" in _doc
+_audit, reports.audit = reports.audit, lambda r, g: None
+_long = "ربات فروشگاه می‌خوام. درگاه پرداخت داشته باشه. پیام همگانی بفرسته. خروجی اکسل بده. " + "توضیح " * 200 + "پایان 09123456789"
+reports.watch(5, None, _long, {"gaps": [{"key": "payment", "missing": "درگاه پرداخت"}], "upsert": {"n1": 1}}, [], _b); _wait()
+assert [d["files"] if "files" in d else m for _, m, d in sent] == ["sendDocument"] * 2 and reports.known() == ["payment"]
+_full, _doc = reports.requests_text(reports.open_items()), reports.document(reports.open_items())
+assert "پایان <phone>" in _full and "09123456789" not in _full + _doc
+assert all(x in _doc for x in ("پیام همگانی", "خروجی و گزارش داده", "ارتقای کلی"))
+sent.clear(); reports.watch(5, None, "سلام دکمه را آبی کن", {"upsert": {"n1": 1}}, [], _b); _wait()
+assert not sent
+reports.audit = lambda r, g: []          # همه انجام شده: گزارشی ساخته نمی‌شود
+reports.watch(5, None, "یک. منوی اصلی بساز. دکمه تماس بگذار. دکمه درباره بگذار. " * 3, {"upsert": {"n1": 1}}, [], _b); _wait()
+assert not sent
+reports.audit = lambda r, g: [{"need": "سبد خرید", "why": "ساخته نشد", "class": "سبد", "upgrade": "بلوک سبد"}]
+reports.watch(5, None, "فروشگاه با سبد خرید و دسته‌بندی. " * 12, {"upsert": {"n1": 1}}, [], _b); _wait()
+assert any(g["kind"] == "partial" for g in reports.open_items()) and len(sent) == 2
+reports.audit = _audit
 reports.watch(5, None, "گروه", {"reply": "این کار را نمی‌توانم انجام دهم."}, [], _b); _wait()
 assert any(g["_id"].startswith("refused_") for g in reports.open_items())
 sent.clear(); reports.failed(ai_pool.AIError("سقف توکن مدل پر شد"), 5, "x", _b); _wait()

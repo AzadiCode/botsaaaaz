@@ -133,6 +133,12 @@ class LiveIO:
         status = (r.get("result") or {}).get("status")
         return status not in ("left", "kicked")
 
+    def invoice(self, node, title, amount, payload):
+        r = self.bot.call("sendInvoice", chat_id=self.chat, title=title, description=title, payload=payload,
+                          currency="XTR", prices=[{"label": title, "amount": amount}], provider_token="")
+        if not r.get("ok"):
+            raise engine.FlowError("فاکتور ارسال نشد")
+
     def notify(self, text):
         r = self.bot.call("sendMessage", chat_id=self.rec["owner"], text=text or "…", parse_mode="HTML")
         if not r.get("ok"):
@@ -176,6 +182,14 @@ def process_bot(pid, update, job=None):
     rec = store.db.bots.find_one({"pid": pid})
     if not rec or not rec.get("live"):
         return
+    pre = update.get("pre_checkout_query")
+    if pre:                                     # تلگرام حداکثر ۱۰ ثانیه منتظر می‌ماند
+        d = store.db.end_users.find_one({"_id": f"{pid}:{pre['from']['id']}"})
+        inv = (json.loads(d["state"]) if d else {}).get("inv", {}).get(pre.get("invoice_payload"))
+        ok = bool(inv) and pre.get("currency") == "XTR" and pre.get("total_amount") == inv["amount"]
+        extra = {} if ok else {"error_message": "این فاکتور منقضی شده؛ دوباره سفارش دهید."}
+        bot_for(rec).call("answerPreCheckoutQuery", pre_checkout_query_id=pre["id"], ok=ok, **extra)
+        return
     cq = update.get("callback_query")
     msg = (cq or {}).get("message") if cq else update.get("message")
     if job:
@@ -192,7 +206,8 @@ def process_bot(pid, update, job=None):
     bot = bot_for(rec)
     if cq:
         bot.call("answerCallbackQuery", callback_query_id=cq["id"])
-    if not job and limited(f"{pid}:{uid}"):
+    payment = None if job or cq else msg.get("successful_payment")
+    if not job and not payment and limited(f"{pid}:{uid}"):
         return
     key = f"{pid}:{uid}"
     doc = store.db.end_users.find_one({"_id": key})
@@ -204,7 +219,16 @@ def process_bot(pid, update, job=None):
     gvars = json.loads(gdoc["vars"]) if gdoc else {}
     before = dict(gvars)
     io = LiveIO(rec, bot, chat, uid, ver["no"])
-    if job:
+    if payment:
+        charge = payment.get("telegram_payment_charge_id", "")
+        # اول رسید ثبت و به مدیر خبر داده می‌شود تا پول هیچ‌وقت بی‌رد نماند
+        store.db.records.insert_one({"_id": "pay:" + charge, "pid": pid, "coll": "payments", "uid": uid,
+                                     "data": {"amount": payment.get("total_amount"), "charge": charge}, "at": time.time()})
+        bot.call("sendMessage", chat_id=rec["owner"],
+                 text=f"⭐ پرداخت {payment.get('total_amount')} Stars از کاربر {uid}\nتراکنش: {charge}")
+        if not engine.paid(nodes, payment.get("invoice_payload", ""), charge, state, gvars, io):
+            bot.call("sendMessage", chat_id=chat, text="پرداخت ثبت شد؛ برای تکمیل با پشتیبانی تماس بگیرید.")
+    elif job:
         engine.run(nodes, job["node"], state, gvars, io, job["stack"])
     elif cq:
         parts = (cq.get("data") or "").split(":")
@@ -238,7 +262,7 @@ def work_one(studio_handler):
     if not item:
         return False
     src, up = item["source"], item["update"]
-    sender = (up.get("message") or up.get("callback_query") or {}).get("from", {})
+    sender = (up.get("message") or up.get("callback_query") or up.get("pre_checkout_query") or {}).get("from", {})
     uid = item["job"]["uid"] if item.get("job") else sender.get("id")
     try:
         with _user_lock(src, uid):

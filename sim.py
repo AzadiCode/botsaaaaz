@@ -35,6 +35,10 @@ class SimIO:
         where = f"بخش {node['id'][1:]}" if node else "پیام خطای ورودی"
         self.note(f"پیام فرستاده شد ({where})" if r.get("ok") else f"تلگرام نپذیرفت: {r.get('description')}")
 
+    def invoice(self, node, title, amount, payload):
+        self.note(f"فاکتور آزمایشی {amount} Stars ({title}) — پرداخت‌شده فرض شد")
+        self.later = (node.get("next", {}).get("next"), [])
+
     def notify(self, text):
         self.note("خبر به مدیر: " + text[:100])
 

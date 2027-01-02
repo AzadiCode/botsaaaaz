@@ -5,7 +5,7 @@ from tg import esc
 
 LRM = "\u200e"
 TAGS = {"message": "MSG", "ask": "ASK", "condition": "IF", "branch": "CASE", "set": "SET", "save": "SAVE",
-        "load": "LOAD", "erase": "DEL", "delay": "WAIT", "api": "API", "sub": "SUB"}
+        "load": "LOAD", "erase": "DEL", "delay": "WAIT", "pay": "PAY", "api": "API", "sub": "SUB"}
 PORTS = {"yes": "Y", "no": "N", "error": "ERR", "empty": "EMPTY"}
 MAX_LINES = 30          # تلگرام تعداد لینک و قالب در هر پیام را محدود می‌کند
 USERNAME = {}

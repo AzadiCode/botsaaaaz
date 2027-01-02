@@ -320,7 +320,7 @@ assert _new["n4"]["buttons"] == [[{"label": "b", "go": "n2"}]]
 assert ai_builder.apply({}, {"upsert": {"n1": {"type": "ask", "cfg": {"text": "x", "var": "a", "kind": "date"}}}})[1]
 print("ok  یک مرجع واحد برای قالب‌ها؛ اشتباه‌های رایج مدل خودکار درست می‌شود")
 # ── گزارش ارتقا ──
-import reports, threading as _th
+import reports, sim, threading as _th
 _admins, config.ADMIN_IDS = config.ADMIN_IDS, {1}
 def _wait():
     for t in _th.enumerate():
@@ -368,4 +368,28 @@ for _title, _items in (("STARLUX", [["۱۰۰ استارز", "۲۰۰ هزار"], 
     assert not _err and {"save", "notify", "load"} <= {n["type"] for n in _new.values()}, _err
 assert reports.requests_text([{"samples": ["متن من"]}]) == "متن من"
 print("ok  فروشگاه کامل با یک قدم؛ فایل درخواست فقط متن کاربر است")
+# ── پرداخت Stars: درخواست گزارش و دو نمونه‌ی مشابه ──
+import engine as _e
+class _IO(sim.SimIO):
+    def __init__(s): s.sent, s.saved = [], []
+    def invoice(s, node, title, amount, payload): s.sent.append((amount, payload))
+    def send(s, *a, **k): pass
+    def note(s, *a): pass
+    def notify(s, t): pass
+    def save(s, c, d): s.saved.append(d)
+    def error(s, *a): raise AssertionError(a)
+for _name, _price in (("۱۰۰ استارز", 150), ("گیفت NFT", 900), ("دوره آموزشی", 50)):
+    _n, _err = ai_builder.apply({}, {"steps": [{"op": "command", "id": "n1", "command": "start", "to": "n2"},
+        {"op": "shop", "id": "n2", "title": "x", "products": [[_name, _price]], "pay": "Stars", "stars": True}]})
+    assert not _err, _err
+    _st, _io = _e.fresh_state(), _IO()
+    _bill = next(i for i, b in _n.items() if b["type"] == "pay")
+    _st["vars"].update(item=_name, price=str(_price), target="@a")
+    _e.run(_n, _bill, _st, {}, _io)
+    _amount, _pl = _io.sent[0]
+    assert _amount == _price and not _io.saved
+    _st["vars"]["item"] = "کالای دیگر"
+    assert _e.paid(_n, _pl, "ch1", _st, {}, _io) and _name in str(_io.saved) and "ch1" in str(_io.saved)
+    assert not _e.paid(_n, _pl, "ch1", _st, {}, _io) and len(_io.saved) == 1
+print("ok  پرداخت Stars: فاکتور، ثبت بعد از پرداخت، بدون ثبت دوباره یا جابه‌جایی کالا")
 print("همه‌ی تست‌ها موفق بود")

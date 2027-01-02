@@ -80,6 +80,8 @@ def check(nodes):
                 err(nid, "کانال/گروه باید با @ شروع شود یا شناسه‌ی عددی باشد")
         if n["type"] in ("ask", "set", "load", "api") and c.get("var"):
             defined.add(c["var"])
+        if n["type"] == "pay":
+            defined.add("trx")
         used += [(nid, v) for x in c.values() if isinstance(x, str) for v in engine.VAR.findall(x)]
         if n["type"] in registry.TRIGGERS and not n["next"].get("next"):
             err(nid, "بعد از شروع چیزی وصل نیست")

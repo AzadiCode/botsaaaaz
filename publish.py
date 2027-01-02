@@ -37,7 +37,7 @@ def connect(project, token):
 def set_webhook(rec, project, nodes):
     bot = runtime.bot_for(rec)
     r = bot.call("setWebhook", url=f"{config.BASE_URL}/bot/{rec['hid']}", secret_token=rec["secret"],
-                 allowed_updates=["message", "callback_query"], max_connections=20)
+                 allowed_updates=["message", "callback_query", "pre_checkout_query"], max_connections=20)
     if not r.get("ok"):
         return False, str(r.get("description"))
     cmds = [{"command": n["cfg"]["command"], "description": (n["cfg"].get("desc") or n["cfg"]["command"])[:256]}

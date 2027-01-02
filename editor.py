@@ -4,7 +4,7 @@ import config, registry, engine, preview
 from tg import esc, to_html
 from ui import B, project, save, head, pager
 
-NEW_TYPES = ["message", "ask", "condition", "branch", "command", "text", "set", "save", "load", "erase", "api", "delay", "notify", "sub"]
+NEW_TYPES = ["message", "ask", "condition", "branch", "command", "text", "set", "save", "load", "erase", "api", "delay", "notify", "pay", "sub"]
 PRO_TYPES = {"set", "api", "sub", "erase"}
 STYLES = {"success": "🟢 سبز", "primary": "🔵 آبی", "danger": "🔴 قرمز"}
 DOTS = {"success": "🟢 ", "primary": "🔵 ", "danger": "🔴 "}

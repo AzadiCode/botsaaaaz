@@ -135,6 +135,19 @@ def step(node, state, gvars, io, stack):
             node = {**node, "cfg": {k: v for k, v in c.items() if k != "media"}}
         io.send(node, text, kb)
         return "next"
+    if t == "pay":
+        amount = number(re.sub(r"<[^>]+>", "", render(c.get("amount"), state, gvars)).strip())
+        if amount is None or not 1 <= float(amount) <= 100000 or float(amount) != int(float(amount)):
+            raise FlowError("مبلغ فاکتور باید عدد صحیح Stars باشد")
+        title = re.sub(r"<[^>]+>", "", render(c.get("title"), state, gvars)).strip()[:32] or "پرداخت"
+        payload = f"{node['id']}:{random.getrandbits(40):x}"
+        inv = state.setdefault("inv", {})
+        # متغیرهای لحظه‌ی صدور فاکتور نگه داشته می‌شوند تا فاکتور ارزان برای کالای گران خرج نشود
+        inv[payload] = {"amount": int(float(amount)), "vars": dict(state["vars"]), "stack": list(stack)}
+        while len(inv) > 5:
+            del inv[next(iter(inv))]
+        io.invoice(node, title, int(float(amount)), payload)
+        return None
     if t == "ask":
         state["wait"] = {"node": node["id"], "stack": list(stack)}
         kb = None
@@ -251,6 +264,19 @@ def step(node, state, gvars, io, stack):
             stack.append(back)
         return "call"
     raise FlowError("نوع بخش ناشناخته")
+
+
+def paid(nodes, payload, charge, state, gvars, io):
+    """ادامه‌ی مسیر بعد از پرداخت موفق. False یعنی فاکتور شناخته نشد."""
+    inv = state.get("inv", {}).pop(payload, None)
+    node = nodes.get(payload.split(":")[0])
+    if not inv or not node:
+        return False
+    state["vars"].update(inv["vars"])
+    state["vars"]["trx"] = charge
+    state["wait"] = None
+    run(nodes, node.get("next", {}).get("next"), state, gvars, io, inv["stack"])
+    return True
 
 
 def waits(node):

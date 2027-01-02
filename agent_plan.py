@@ -9,7 +9,7 @@ GUIDE = """
  {"op":"form","id":"n4","questions":[["name","نامت؟"]],"done":"ثبت شد {name}","back":"n2"}  (داده را فقط می‌پرسد، ذخیره نمی‌کند)
  {"op":"text","id":"n3","text":"متن تازه"}  {"op":"button","id":"n2","label":"..","to":"n5"}  {"op":"delete","id":"n5"}
  {"op":"media","id":"n2","kind":"photo","mode":"together"}  (بلوک خالیِ رسانه برای بخش n2؛ kind: photo,video,animation,audio,voice,document,sticker؛ mode: together=هم‌زمان با همان پیام، before=پیام جدا قبل از آن. هر وقت کاربر عکس/ویدئو/فایل خواست همین را بده)
- {"op":"shop","id":"n2","title":"خوش‌آمد","products":[["نام","قیمت"]],"pay":"شماره کارت/کیف پول (از کاربر بپرس)"}  (هر ربات فروشگاهی: محصولات، ثبت سفارش با کد تراکنش، خبر به مدیر، پیگیری، پشتیبانی را کامل می‌سازد؛ id منوی اصلی است)
+ {"op":"shop","id":"n2","title":"خوش‌آمد","products":[["نام","قیمت"]],"pay":"شماره کارت/کیف پول (از کاربر بپرس)","stars":false}  stars=true: پرداخت خودکار Telegram Stars؛ آنگاه قیمت‌ها عدد Stars  (هر ربات فروشگاهی: محصولات، ثبت سفارش با کد تراکنش، خبر به مدیر، پیگیری، پشتیبانی را کامل می‌سازد؛ id منوی اصلی است)
  برای هر چیز دیگر (ذخیره، شرط، مدیر و ...) همان upsert را بده."""
 
 
@@ -39,6 +39,7 @@ def _shop(s, top):
         rows.append(btn(f"{name} — {price}", pick))
     if not rows:
         raise ValueError
+    stars = s.get("stars") is True
     add(home, "message", {"text": s["title"]}, rows=[btn("🛍 محصولات", shop), btn("📦 پیگیری سفارش", track),
                                                     btn("💬 پشتیبانی", help_)])
     add(shop, "message", {"text": "محصول را انتخاب کنید:"}, rows=rows + back)
@@ -54,6 +55,15 @@ def _shop(s, top):
     add(help_, "ask", {"text": "پیامتان را بنویسید:", "var": "msg"}, sent)
     add(sent, "notify", {"text": "💬 پشتیبانی از {user_id} {first_name}:\n{msg}"}, thanks)
     add(thanks, "message", {"text": "پیام شما ارسال شد."}, rows=back)
+    if stars:   # پرداخت خودکار: بدون تعداد و کد دستی
+        bill = new()
+        up[pay]["next"] = {"next": account}
+        up[account]["next"] = {"next": bill}
+        add(bill, "pay", {"title": "{item}", "amount": "{price}"}, save)
+        up[save]["cfg"]["fields"] = "محصول={item}\nگیرنده={target}\nتراکنش={trx}"
+        up[tell]["cfg"]["text"] = "🛒 سفارش پرداخت‌شده\n{item} ({price} Stars)\nگیرنده: {target}\nتراکنش: {trx}\nکاربر: {user_id}"
+        up[done]["cfg"]["text"] = "✅ پرداخت شد و سفارش ثبت شد."
+        del up[qty], up[code]
     return up, top
 
 

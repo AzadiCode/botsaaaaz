@@ -1,8 +1,9 @@
 """مینی‌اپ استودیو: صفحه‌ی index.html و API آن. گراف مینی‌اپ به بخش‌های موتور تبدیل می‌شود."""
+import gzip
 import ai_context
 import os, re, time, json, hmac, hashlib, copy, threading
 from urllib.parse import parse_qsl
-from flask import request, send_file, jsonify
+from flask import request, jsonify, Response
 from html import unescape
 import config, validate, publish, registry, engine, runtime
 import ai_builder, ai_pool, reports
@@ -851,7 +852,17 @@ def api(uid, action, d):
 def register(app):
     @app.get("/app")
     def page():
-        return send_file(PAGE, max_age=0)
+        # فشرده‌سازی و ETag: روی نت ضعیف صفحه سبک‌تر می‌آید و اگر عوض نشده باشد دوباره دانلود نمی‌شود
+        with open(PAGE, "rb") as f:
+            raw = f.read()
+        gz = "gzip" in request.headers.get("Accept-Encoding", "")
+        r = Response(gzip.compress(raw, 6) if gz else raw, mimetype="text/html")
+        if gz:
+            r.headers["Content-Encoding"] = "gzip"
+        r.headers["Vary"] = "Accept-Encoding"
+        r.headers["Cache-Control"] = "no-cache"
+        r.set_etag(hashlib.sha1(raw).hexdigest() + ("-gz" if gz else ""))
+        return r.make_conditional(request)
 
     @app.get("/api/ping")
     def ping():

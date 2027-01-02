@@ -125,14 +125,11 @@ for c in ("new", "acct", f"tree:{pid}:0", f"n:{pid}:n2"):     # دکمه‌ها�
 assert store.db.projects.count_documents({"owner": A}) == 1
 print("ok  صفحه‌ها؛ ساخت دستی در دسترس نیست")
 
-S(tap(A, f"sim:{pid}"))
-S(tap(A, f"s:{pid}:n2:0:0"))
-S(msg(A, "abc"))
-assert "پاسخ معتبر نیست" in texts()
-S(msg(A, "۲۰"))
-assert "بزرگسال</b> 20" in texts(), texts()
-S(tap(A, f"simx:{pid}"))
-print("ok  شبیه‌ساز و اعتبارسنجی")
+for c in (f"sim:{pid}", f"s:{pid}:n2:0:0"):          # دکمه‌های تست قدیمی: دیگر تستی در چت نیست
+    S(tap(A, c))
+    assert "سلام {first_name}" not in texts()
+assert "callback_data\": \"sim:" not in json.dumps(S(tap(A, f"p:{pid}")))
+print("ok  تست داخل چت حذف شده")
 
 # جداسازی کاربران
 before = json.dumps(store.db.projects.find_one({"_id": pid}))
@@ -222,32 +219,49 @@ assert IO.errors == 1
 S(tap(A, f"dely:{pid}"))
 assert not store.db.bots.find_one({"pid": pid}) and not store.db.records.find({"pid": pid})
 print("ok  حلقه، SSRF و حذف پروژه")
-# هوش مصنوعی: طرح همراه با پیش‌نویس باید نمایش داده شود و ذخیره نشود
-import ai_builder, ai_pool
-ai_out = {"reply": "طرح آماده است.", "question": "آیا این طرح را تایید می‌کنی؟", "plan": "۱. هدف: بازی حدس\n۲. منو: شروع بازی",
-          "name": "بازی حدس", "upsert": {"n1": {"type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}, "buttons": []},
-                                  "n2": {"type": "message", "cfg": {"text": "سلام"}, "next": {}, "buttons": []}}, "delete": []}
-orig_ask = ai_pool.ask
-ai_pool.ask = lambda messages, on_part=None, timeout=None, deadline=None: ai_out
+# ایجنت چت: همان ایجنت مینی‌اپ؛ بعد از ساخت دکمه‌ی اتصال و تست
+import ai_builder, ai_pool, webapp, threading, time
+CH = 40
+orig_ask, orig_order = ai_pool.ask, ai_pool.order
+ai_pool.order = lambda: ["m"]
 
 
-class PlanCtx:
-    uid = chat = 555
-    user = {}
-
-    def state(self, v): self.user["state"] = v
-    def view(self, text, rows=None): self.text, self.rows = text, rows; return {"ok": True}
-    def say(self, text, rows=None): return self.view(text, rows)
+def say(body):
+    S(body)
+    for t in threading.enumerate():
+        if t.daemon and "chat_work" in t.name:
+            t.join(10)
 
 
-c = PlanCtx()
-ai_builder.build(c, None, "یه ربات بازی بساز")
-ai_pool.ask = orig_ask
-assert "طرح پیشنهادی" in c.text and "۱. هدف" in c.text, c.text
-assert "<b>BOT</b>" in c.text and c.rows[0][0]["callback_data"] == "ag:ok", c.rows
-assert not store.db.projects.find({"owner": 555}), "پیش‌نویس طرح نباید ذخیره شود"
-assert c.user["state"]["plan"].startswith("۱. هدف"), c.user["state"]
-print("ok  طرح هوش مصنوعی همراه با نقشه نمایش داده می‌شود و تا تایید ذخیره نمی‌شود")
+def ask_with(out):
+    ai_pool.ask = lambda *a, **k: json.loads(json.dumps(out))
+
+
+S(msg(CH, "/start"))
+S(tap(CH, "ai:"))
+ask_with({"question": "ربات چه چیزی بفروشد؟"})
+say(msg(CH, "یک ربات فروش بساز"))
+assert "چه چیزی بفروشد" in texts() and not store.db.projects.find({"owner": CH}), texts()
+ask_with({"reply": "ساختم.", "name": "فروشگاه", "upsert": {"n2": {"type": "message", "cfg": {"text": "کتاب داریم"}}}})
+say(msg(CH, "کتاب"))
+bot = store.db.projects.find_one({"owner": CH})
+assert bot["name"] == "فروشگاه" and bot["nodes"]["n2"]["cfg"]["text"] == "کتاب داریم", texts()
+out = json.dumps([d for _, _, d in sent], ensure_ascii=False)
+assert f"run:{bot['_id']}" in out and f"/app?ai={bot['_id']}" in out and "sim:" not in out
+ask_with({"reply": "عوض شد.", "upsert": {"n2": {"type": "message", "cfg": {"text": "دفتر داریم"}}}})
+say(msg(CH, "دفتر"))
+assert store.db.projects.find_one({"_id": bot["_id"]})["nodes"]["n2"]["cfg"]["text"] == "دفتر داریم"
+S(tap(CH, f"undo:{bot['_id']}"))
+assert store.db.projects.find_one({"_id": bot["_id"]})["nodes"]["n2"]["cfg"]["text"] == "کتاب داریم"
+ai_pool.ask, ai_pool.order = orig_ask, orig_order
+print("ok  ساخت و تغییر با ایجنت در چت")
+S(tap(CH, f"run:{bot['_id']}"))
+S(msg(CH, "333333:" + "c" * 35))
+assert store.db.bots.find_one({"pid": bot["_id"]})["live"] == 1 and "t.me/demo_bot?start=test" in json.dumps(sent[-1][2])
+S(tap(CH, f"run:{bot['_id']}"))
+assert "t.me/demo_bot" in json.dumps(sent[-1][2]) and store.db.bots.find_one({"pid": bot["_id"]})["live"] == 1
+S(tap(CH, f"dely:{bot['_id']}"))
+print("ok  اتصال و تست: توکن، انتشار و لینک خود ربات")
 import webapp, registry
 _m = lambda i, **c: {"id": i, "type": "message", "cfg": {"text": "x", **c}, "next": {}, "buttons": [[{"label": "b", "go": "n2"}]]}
 _g = {"n1": {"id": "n1", "type": "command", "cfg": {"command": "start"}, "next": {"next": "n2"}, "buttons": []},
@@ -292,7 +306,8 @@ print("ok  رسانه و منوی هم‌زمان یک پیام می‌شوند 
 # رفت و برگشت موتور ↔ ویرایشگر برای همه‌ی انواع بلوک: هیچ اتصال یا تنظیمی نباید گم شود
 _V = {"command": "start", "match": "hi", "text": "<b>a</b>", "rules": "a = 1", "mode": "any", "var": "v", "value": "5", "op": "add",
       "coll": "c", "fields": "n={v}", "scope": "all", "url": "https://a.com/x", "method": "POST", "body": "{}", "headers": "A=b",
-      "path": "d.p", "seconds": 30, "cases": "x\ny", "target": "@ch", "retry": "r", "kind": "phone", "desc": "d"}
+      "path": "d.p", "seconds": 30, "cases": "x\ny", "target": "@ch", "retry": "r", "kind": "phone", "desc": "d",
+      "title": "t", "amount": "{v}"}
 for _t, _spec in registry.NODES.items():
     _nx = {p: f"n{i + 2}" for i, p in enumerate(_spec["ports"])}
     if _t == "branch":
@@ -304,7 +319,18 @@ for _t, _spec in registry.NODES.items():
             _all[f"n{_i}"] = {"id": f"n{_i}", "type": "message", "cfg": {"text": "t"}, "next": {}, "buttons": []}
         _out = webapp.compile_graph(webapp.decompile(_all), _all)["n1"]
         assert _out["cfg"] == _cfg and _out["next"] == _links, (_t, _links, _out)
+assert not [t for t in registry.NODES if webapp.decompile({"n1": _n("n1", t)})["N"]["n1"]["k"] == "adv"]
 print("ok  همه‌ی انواع بلوک در ویرایشگر سالم می‌مانند")
+_pg = {"N": {"n1": {"k": "start", "text": "/start", "out": [{"to": "n2"}]},
+             "n2": {"k": "pay", "text": "اشتراک", "amount": "50", "out": [{"to": "n3"}, {"to": None}]},
+             "n3": {"k": "msg", "text": "{trx}", "out": [{"to": None}]}}}
+_pn = webapp.compile_graph(_pg)
+assert _pn["n2"]["cfg"] == {"title": "اشتراک", "amount": "50"} and _pn["n2"]["next"] == {"next": "n3"}
+assert not [x for x in validate.check(_pn) if x[0] == "error"]
+_ed = webapp.decompile(_pn)
+_ed["N"]["n2"].update(text="طلایی", amount="70")
+assert webapp.compile_graph(_ed, _pn)["n2"]["cfg"] == {"title": "طلایی", "amount": "70"}
+print("ok  بلوک پرداخت در مینی‌اپ ساخته و ویرایش می‌شود")
 # الگوهایی که به ایجنت داده می‌شود باید خودشان از همه‌ی بررسی‌ها و ویرایشگر سالم رد شوند
 for _name, _p in registry.PATTERNS.items():
     _new, _err = ai_builder.apply({}, {"upsert": _p})
@@ -320,7 +346,7 @@ assert _new["n4"]["buttons"] == [[{"label": "b", "go": "n2"}]]
 assert ai_builder.apply({}, {"upsert": {"n1": {"type": "ask", "cfg": {"text": "x", "var": "a", "kind": "date"}}}})[1]
 print("ok  یک مرجع واحد برای قالب‌ها؛ اشتباه‌های رایج مدل خودکار درست می‌شود")
 # ── گزارش ارتقا ──
-import reports, sim, threading as _th
+import reports, threading as _th
 _admins, config.ADMIN_IDS = config.ADMIN_IDS, {1}
 def _wait():
     for t in _th.enumerate():
@@ -332,6 +358,7 @@ reports.watch(5, None, _long, {"gaps": [{"key": "payment", "missing": "درگا�
 assert [d["files"] if "files" in d else m for _, m, d in sent] == ["sendDocument"] * 2 and reports.known() == ["payment"]
 _full, _doc = reports.requests_text(reports.open_items()), reports.document(reports.open_items())
 assert "پایان <phone>" in _full and "09123456789" not in _full + _doc
+assert "منطق پنهان نساز" in _doc and "خودت آن را بساز" in _doc
 assert all(x in _doc for x in ("پیام همگانی", "خروجی و گزارش داده", "ارتقای کلی"))
 sent.clear(); reports.watch(5, None, "سلام دکمه را آبی کن", {"upsert": {"n1": 1}}, [], _b); _wait()
 assert not sent
@@ -370,7 +397,7 @@ assert reports.requests_text([{"samples": ["متن من"]}]) == "متن من"
 print("ok  فروشگاه کامل با یک قدم؛ فایل درخواست فقط متن کاربر است")
 # ── پرداخت Stars: درخواست گزارش و دو نمونه‌ی مشابه ──
 import engine as _e
-class _IO(sim.SimIO):
+class _IO:
     def __init__(s): s.sent, s.saved = [], []
     def invoice(s, node, title, amount, payload): s.sent.append((amount, payload))
     def send(s, *a, **k): pass

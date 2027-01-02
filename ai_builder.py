@@ -1,12 +1,9 @@
 """مغز هوشمند: درخواست فارسی ← تغییر در نمودار موتور. فقط از قابلیت‌های registry استفاده می‌کند."""
 import agent_plan
-import json, re, copy, time, threading, logging
-import config, registry, validate, ai_pool, preview, reports, db as store
-from tg import esc
-from ui import B, project
+import json, re, copy, time, logging
+import config, registry, validate, ai_pool
 
 log = logging.getLogger("studio")
-BUSY = set()
 
 RULES = """تو معمار ربات تلگرام هستی و فقط با بخش‌های CATALOG می‌سازی. فقط یک JSON برگردان:
 {"reply":"توضیح کوتاه و ساده","question":"","plan":"","name":"نام ربات","upsert":{"n1":{"type":"command","cfg":{"command":"start"},"next":{"next":"n2"},"buttons":[]}},"delete":[],"gaps":[{"key":"english_snake","need":"خواسته‌ی کاربر","missing":"قابلیتی که موتور ندارد"}],"next":["پیشنهاد ۱","پیشنهاد ۲"]}
@@ -32,10 +29,6 @@ RULES = """تو معمار ربات تلگرام هستی و فقط با بخش�
 - بلوک رسانه‌ی موجود را نگه دار و دوباره استفاده کن.
 - تغییرها همان لحظه اعمال می‌شوند؛ وقتی upsert می‌دهی هرگز تأیید نخواه.
 - همیشه با موتور و ویرایشگر هماهنگ باش (ساده و سریع): فقط از CATALOG استفاده کن؛ هر قابلیت تازه‌ی موتور خودکار در CATALOG می‌آید، پس خود را با آن وفق بده. شناسه‌ها n1..n9999، انواع همان registry.NODES.""" + agent_plan.GUIDE + registry.guide() + """"""
-REVIEW = """بازبین سخت‌گیر هستی. تک‌تک خواسته‌های REQUEST را روی GRAPH دنبال کن: مسیر ناقص، دکمه‌ی اشتباه، متغیر بی‌مقدار، بازگشت نداشتن.
-فقط JSON: {"upsert":{},"delete":[],"note":"آنچه اصلاح شد"} (بخش‌های اصلاحی کامل؛ اگر ایرادی نیست خالی). فقط با CATALOG."""
-
-
 def catalog():
     # از registry ساخته می‌شود؛ هر قابلیت تازه‌ی موتور خودکار به هوش مصنوعی می‌رسد
     return {t: {"what": s["what"], "cfg": {f[0]: f"{f[1]} [{f[2]}]" + ("*" if f[4] else "") for f in s["fields"]},
@@ -149,151 +142,3 @@ def generate(nodes, messages, on_part=None, status=None, tries=3):
             log.warning("ai repair: %s", type(e).__name__)
             break
     return out, new, errors
-
-
-def review(request, nodes):
-    data = {"CATALOG": catalog(), "GRAPH": nodes, "REQUEST": request}
-    try:
-        out = ai_pool.ask([{"role": "system", "content": REVIEW},
-                           {"role": "user", "content": json.dumps(data, ensure_ascii=False)}], timeout=120)
-        if out.get("upsert") or out.get("delete"):
-            new, errors = apply(nodes, out)
-            if not errors:
-                return new, "🔍 بازبینی: " + str(out.get("note") or "چند ایراد اصلاح شد.")[:500]
-            return nodes, "⚠️ بازبینی ایرادی دید ولی اصلاحش سالم نبود؛ خودتان تست کنید."
-        return nodes, "🔍 بازبینی شد."
-    except Exception:
-        return nodes, "⚠️ بازبینی انجام نشد؛ خودتان تست کنید."
-
-
-def build(ctx, p, request, approved=False):
-    nodes = p["nodes"] if p else {}
-    info = {"CATALOG": catalog(), "CURRENT": nodes, "APPROVED": approved, "HISTORY": (p or {}).get("chat", []),
-            "PROBLEMS": validate.check(nodes) if nodes else [],
-            "LOGS": [str(x.get("msg"))[:200] for x in store.db.logs.find({"pid": p["_id"]})][-8:] if p else [],
-            "KNOWN_GAPS": reports.known()}
-    def show(answer, rows=None, shown=nodes, pid=p["_id"] if p else None, **kw):
-        tree = preview.render(shown, link=preview.linker(ctx, pid), **kw) if shown else ""
-        return ctx.view(preview.compose(tree, answer), rows)
-    messages = [{"role": "system", "content": RULES},
-                {"role": "user", "content": json.dumps(info, ensure_ascii=False, default=str) + "\nREQUEST: " + request}]
-    out, new, errors = generate(nodes, messages, preview.live(ctx, nodes, "⏳ در حال ساخت…"), ctx.view)
-    changed = bool(out.get("upsert") or out.get("delete"))
-    plan = str(out.get("plan") or "").strip()
-    answer = str(out.get("question") or out.get("reply") or "").strip()
-    draft = new if changed and not errors else None
-    asking = bool(draft) and any(w in answer for w in ("تایید", "تأیید", "طرح"))
-    reports.watch(ctx.uid, p["_id"] if p else None, request, out, errors, getattr(ctx, "bot", None), new if not errors else nodes)
-    if not approved and (plan or asking):
-        # طرح همیشه نمایش داده می‌شود؛ پیش‌نویس همراه آن فقط نقشه است و هنوز ذخیره نمی‌شود
-        text = plan or "این نقشه‌ی پیشنهادی است:\n" + answer
-        ctx.state({"s": "ai", "pid": p["_id"] if p else "", "asked": request[-2500:], "plan": text[:2500]})
-        return show("📋 <b>طرح پیشنهادی</b>\n\n" + esc(text[:1800]) + "\n\nتاییدی؟ دکمه‌ی «✅ همین را بساز» را بزنید یا تغییر را بنویسید.",
-                    [[B("✅ همین را بساز", "ag:ok"), B("✖️ لغو", "h")]],
-                    draft or nodes, p["_id"] if p else None, old=nodes if draft else None, done=True)
-    if changed and errors:
-        return show("نتوانستم نسخه‌ی سالمی بسازم؛ چیزی تغییر نکرد. ایرادها:\n" + esc("\n".join(errors[:3])[:700])
-                    + "\nدرخواست را مرحله‌ای بفرستید.")
-    answer = str(out.get("question") or out.get("reply") or "انجام شد.")[:1400]
-    if changed:
-        answer += "\n\n" + report(new)
-    if not changed and not p:
-        ctx.state({"s": "ai", "pid": "", "asked": request[-1500:]})
-        return ctx.view(esc(answer))
-    if not p:
-        if store.db.projects.count_documents({"owner": ctx.uid}) >= config.MAX_PROJECTS:
-            return ctx.view("سقف پروژه‌ها پر است.")
-        p = {"_id": store.new_id(), "owner": ctx.uid, "name": str(out.get("name") or "ربات من")[:40],
-             "about": "", "nodes": {}, "seq": 0, "updated": time.time()}
-        store.db.projects.insert_one(dict(p))
-    change = {"asked_last": request, "chat": (p.get("chat", []) + [request[:500], answer[:500]])[-8:], "updated": time.time()}
-    if changed:
-        change.update(prev=nodes, nodes=new, seq=max([p["seq"]] + [int(x[1:]) for x in new]))
-    store.db.projects.update_one({"_id": p["_id"]}, {"$set": change})
-    pid = p["_id"]
-    ideas = [str(x)[:60] for x in (out.get("next") or [])[:3]]
-    ctx.state({"s": "ai", "pid": pid, "next": ideas})
-    store.db.users.update_one({"_id": ctx.uid}, {"$set": {"last": pid}})
-    rows = [[B("🧪 تست", f"sim:{pid}"), B("🚀 انتشار", f"pub:{pid}")],
-            [B("🔌 اتصال توکن", f"conn:{pid}"), B("📂 پروژه", f"p:{pid}")]]
-    if changed and nodes:
-        rows.append([B("↩️ برگرداندن تغییر", f"undo:{pid}")])
-    rows = [[B("💡 " + x, f"ag:{i}")] for i, x in enumerate(ideas)] + rows
-    show(esc(answer), rows, new if changed else nodes, pid, old=nodes if changed else None, done=True)
-    if changed:                                  # بازبینی بعد از تحویل نتیجه
-        return lambda: late_review(ctx, pid, request, new)
-
-
-def late_review(ctx, pid, request, built):
-    """بازبینی پس‌زمینه؛ فقط اگر کاربر در این فاصله پروژه را تغییر نداده باشد اعمال می‌شود."""
-    fixed, note = review(request, built)
-    p = project(ctx, pid)
-    if not p or p["nodes"] != built:
-        return
-    rows = [[B("🧪 تست", f"sim:{pid}"), B("📂 پروژه", f"p:{pid}")]]
-    if fixed != built:
-        store.db.projects.update_one({"_id": pid}, {"$set": {
-            "nodes": fixed, "seq": max([p["seq"]] + [int(x[1:]) for x in fixed]), "updated": time.time()}})
-        note += "\nاگر منتشر کرده‌اید، دوباره «انتشار» را بزنید."
-    ctx.bot.call("sendMessage", chat_id=ctx.chat, text=esc(note), parse_mode="HTML",
-                 reply_markup={"inline_keyboard": rows})
-
-
-def submit(ctx, pid, text, approved=False):
-    if not ai_pool.order():
-        return ctx.say("هوش مصنوعی هنوز تنظیم نشده است.")
-    if not text or ctx.uid in BUSY:
-        return ctx.say("درخواست قبلی در حال ساخت است…" if text else "درخواست را به‌صورت متن بنویسید.")
-    st = ctx.user.get("state") or {}
-    if st.get("asked"):
-        plan = "\nطرح قبلی: " + st["plan"] if st.get("plan") else ""
-        text = st["asked"] + plan + "\nپاسخ کاربر: " + text
-    BUSY.add(ctx.uid)
-    p = project(ctx, pid) if pid else None
-    tree = preview.render(p["nodes"], link=preview.linker(ctx, pid)) if p and p["nodes"] else ""
-    ctx.say(preview.compose(tree, "⏳ در حال " + ("ساخت…" if approved else "بررسی درخواست…")))
-
-    def work():
-        after = None
-        try:
-            after = build(ctx, project(ctx, pid) if pid else None, text[-6000:], approved)
-        except Exception as e:
-            log.warning("ai: %s %s", type(e).__name__, getattr(getattr(e, "response", None), "status_code", ""))
-            reports.failed(e, ctx.uid, text, ctx.bot)
-            ctx.say("❌ " + esc(ai_pool.explain(e)) + " دوباره بفرستید.")
-        finally:
-            BUSY.discard(ctx.uid)
-        if after:
-            try:
-                after()
-            except Exception as e:
-                log.warning("ai review: %s", type(e).__name__)
-    threading.Thread(target=work, daemon=True).start()
-
-
-def action(ctx, choice, st):
-    pid = st.get("pid") or ""
-    ctx.state(st or None)
-    if choice == "ok" and st.get("plan"):
-        return submit(ctx, pid, "طرح تأیید شد.", True)
-    ideas = st.get("next") or []
-    if choice.isdigit() and int(choice) < len(ideas):
-        return submit(ctx, pid, ideas[int(choice)])
-    ctx.say("این دکمه قدیمی است؛ درخواست را بنویسید.")
-
-
-def start(ctx, pid=""):
-    if pid:
-        store.db.users.update_one({"_id": ctx.uid}, {"$set": {"last": pid}})
-    ctx.state({"s": "ai", "pid": pid})
-    ctx.say("🤖 ساده بنویسید چه می‌خواهید، یا چه چیزی درست کار نمی‌کند.", [[B("✖️ خروج", f"p:{pid}" if pid else "h")]])
-
-
-def undo(ctx, pid):
-    p = project(ctx, pid)
-    if not p or not p.get("prev"):
-        return ctx.say("تغییری برای برگرداندن نیست.")
-    store.db.projects.update_one({"_id": pid}, {"$set": {"nodes": p["prev"], "prev": None}})
-    asked = p.get("asked_last") or (p.get("chat") or ["", ""])[-2]
-    reports.record("undo", "undo_ai", "تغییر ایجنت برگردانده شد.", ctx.uid, asked, bot=ctx.bot)
-    ctx.say("↩️ برگشت.", [[B("📂 پروژه", f"p:{pid}")]])

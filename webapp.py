@@ -10,7 +10,7 @@ import db as store
 from tg import esc
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
-KINDS = {"start", "msg", "media", "menu", "ask", "cond", "branch", "set", "save", "load", "erase", "api", "delay", "note", "sub", "join", "adv"}
+KINDS = {"start", "msg", "media", "menu", "ask", "cond", "branch", "set", "save", "load", "erase", "api", "delay", "note", "sub", "join", "pay", "adv"}
 ANSWER = {"": "text", "num": "number", "tel": "phone", "mail": "email", "photo": "photo"}
 OPS = ("set", "add", "sub", "mul", "div", "mod", "random", "append")
 VARNAME = re.compile(r"[^\W\d]\w*")
@@ -62,7 +62,7 @@ def user_id(init):
         return None
 
 
-TEXT = {"message": "text", "ask": "text", "notify": "text", "command": "command", "text": "match", "api": "url"}
+TEXT = {"message": "text", "ask": "text", "notify": "text", "command": "command", "text": "match", "api": "url", "pay": "title"}
 TYPES = {v: k for k, v in ANSWER.items() if k}
 
 
@@ -177,6 +177,9 @@ def decompile(nodes):
             n.update(k="note")
         elif t == "sub":
             n.update(k="sub", text="")
+        elif t == "pay":
+            n.update(k="pay", amount=str(c.get("amount", "")))
+            n["out"] = [po("next"), po("error")]
         elif t == "join":
             n.update(k="join", target=c.get("target", ""))
             if c.get("text"):
@@ -250,6 +253,9 @@ def from_base(n, b, N):
         elif t in ("save", "load", "erase"):
             if text.strip():
                 cfg["coll"] = text.strip()[:40]
+        elif t == "pay":
+            if text.strip():
+                cfg["title"] = text.strip()[:200]
         elif t == "delay":
             sec = engine.number(text)
             if isinstance(sec, int) and 1 <= sec <= 86400:
@@ -299,6 +305,8 @@ def from_base(n, b, N):
             cfg["var"] = var
         if "op" in n and n.get("op") in OPS:
             cfg["op"] = n["op"]
+    if t == "pay" and "amount" in n:
+        cfg["amount"] = str(n.get("amount") or "").strip()[:40]
     if t == "join" and "target" in n:
         cfg["target"] = str(n.get("target") or "").strip()[:200]
     if t == "message" and "media" in n:
@@ -463,6 +471,9 @@ def compile_node(n, nid, N):
         t, cfg = "delay", {"seconds": int(sec) if isinstance(sec, int) and 1 <= sec <= 86400 else 1}
     elif k == "sub":
         t, cfg, nxt = "sub", {}, {"call": to(0)[0] if to(0) else None, "next": pack(to(1))}
+    elif k == "pay":
+        t, cfg = "pay", {"title": text[:200], "amount": str(n.get("amount") or "").strip()[:40]}
+        nxt = {"next": pack(to(0)), "error": pack(to(1))}
     elif k == "join":
         cfg = {"target": str(n.get("target") or "").strip()[:200]}
         if text:
@@ -619,6 +630,8 @@ def _ai_finish(job, out, new, errors):
     p = store.db.projects.find_one({"_id": job["pid"], "owner": uid})
     if not p:
         return {"error": "پروژه پیدا نشد."}
+    if "start" in job and p.get("nodes") != job["start"]:      # هم‌زمان در ادیتور تغییر کرده
+        return {"error": "ربات در این فاصله در ادیتور تغییر کرد؛ درخواست را دوباره بفرستید."}
     changed = bool(out.get("upsert") or out.get("delete"))
     msg = str(out.get("question") or out.get("reply") or out.get("plan") or "").strip()[:1500]
     plan = str(out.get("plan") or "").strip()[:1500]
